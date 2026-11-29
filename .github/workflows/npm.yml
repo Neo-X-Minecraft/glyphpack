@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,9 +33,15 @@ jobs:
           version=$(node -p 'require("./package.json").version')
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$RELEASE_TAG" = "v$version"
-          # Dispatch on the release tag (or its exact main commit), so npm's
-          # provenance identifies the same source commit as the archive.
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          # Prefer a tag dispatch. To repair publishing after a tag is public,
+          # main may advance only the publisher itself. Provenance records that
+          # workflow revision while the released archive remains checksum-pinned.
+          release_commit=$(git rev-parse HEAD)
+          if [[ "$release_commit" != "$GITHUB_SHA" ]]; then
+            test "$GITHUB_REF" = refs/heads/main
+            git merge-base --is-ancestor "$release_commit" "$GITHUB_SHA"
+            git diff --quiet "$release_commit" "$GITHUB_SHA" -- . ':(exclude).github/workflows/npm.yml'
+          fi
           archive="glyphpack-$version.tgz"
           mkdir -p verified
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir verified --pattern "$archive" --pattern SHA256SUMS
@@ -50,7 +57,7 @@ jobs:
           NODE_AUTH_TOKEN: ""
         run: |
           version=$(node -p 'require("./package.json").version')
-          archive="verified/glyphpack-$version.tgz"
+          archive="./verified/glyphpack-$version.tgz"
           expected="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
           if npm view "glyphpack@$version" dist.integrity --json > verified/registry-integrity.json 2> verified/registry-error.log; then
             actual=$(node -p 'JSON.parse(require("node:fs").readFileSync("verified/registry-integrity.json","utf8"))')
