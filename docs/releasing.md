@@ -26,6 +26,11 @@ artifacts without publishing them.
    OIDC rather than a stored long-lived token and adds npm provenance.
 9. Verify the registry version/integrity, install it into a clean consumer, and
    confirm the hosted workbench matches the release commit.
+10. Run `gh workflow run github-packages.yml -f tag=v1.0.0` with the stable tag
+    being released. It verifies the release archive, publishes a scoped copy as
+    `@neo-x-minecraft/glyphpack`, and tests an install from GitHub Packages. The
+    workflow uses the repository's Actions token. GitHub manages package
+    visibility in the package settings.
 
 Package builds never publish automatically. This separates reviewable build
 artifacts from publishing the release and keeps the final tag tied to green CI.

@@ -1,0 +1,102 @@
+name: GitHub Packages
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable GitHub release tag, for example v1.0.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: github-packages-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      PACKAGE_NAME: '@neo-x-minecraft/glyphpack'
+      REGISTRY: https://npm.pkg.github.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: '@neo-x-minecraft'
+      - name: Prepare the scoped copy of the stable release archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$RELEASE_TAG" = "v$version"
+          test "$(gh release view "$RELEASE_TAG" --json isDraft,isPrerelease --jq '(.isDraft or .isPrerelease)')" = false
+          archive="glyphpack-$version.tgz"
+          work="$RUNNER_TEMP/glyphpack-registry"
+          mkdir -p "$work"
+          gh release download "$RELEASE_TAG" --dir "$work" --pattern "$archive" --pattern SHA256SUMS
+          cd "$work"
+          awk -v name="$archive" '$2 == name {print; count++} END {if(count != 1) exit 1}' SHA256SUMS > npm-sha256.txt
+          sha256sum --check npm-sha256.txt
+          tar -xzf "$archive"
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = 'package/package.json';
+          const manifest = JSON.parse(fs.readFileSync(path, 'utf8'));
+          if (manifest.name !== 'glyphpack' || `v${manifest.version}` !== process.env.RELEASE_TAG) {
+            throw new Error('Release package identity mismatch');
+          }
+          manifest.name = process.env.PACKAGE_NAME;
+          manifest.repository.url = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}.git`;
+          manifest.publishConfig = { registry: process.env.REGISTRY };
+          fs.writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
+          NODE
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - package | gzip -n -9 > scoped.tgz
+      - name: Publish and verify the scoped package
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          spec="$PACKAGE_NAME@$version"
+          work="$RUNNER_TEMP/glyphpack-registry"
+          cd "$work"
+          expected="sha512-$(openssl dgst -sha512 -binary scoped.tgz | openssl base64 -A)"
+          if npm view "$spec" dist.integrity --registry "$REGISTRY" --json > integrity.json 2> registry-error.log; then
+            echo "Checking the existing GitHub Packages version."
+          else
+            node -e 'const p=require("./integrity.json");if(p.error?.code!=="E404")throw Error(p.error?.summary||"Registry lookup failed")'
+            npm publish ./scoped.tgz --registry "$REGISTRY" --ignore-scripts
+            npm view "$spec" dist.integrity --registry "$REGISTRY" --prefer-online --json > integrity.json
+          fi
+          actual=$(node -p 'require("./integrity.json")')
+          if [[ "$actual" != "$expected" ]]; then
+            echo "GitHub Packages returned a different archive for $spec." >&2
+            exit 1
+          fi
+          mkdir consumer
+          cd consumer
+          npm install "$spec" --registry "$REGISTRY" --ignore-scripts --no-audit --no-fund
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const { rawHex, tagged } = JSON.parse(readFileSync(join(process.env.GITHUB_WORKSPACE, 'tests/fixtures/package-packets.json')));
+          const name = process.env.PACKAGE_NAME;
+          const { binary: pair } = await import(name);
+          const { binary } = await import(`${name}/full`);
+          const expected = Buffer.from(rawHex, 'hex');
+          assert.deepEqual(Buffer.from(pair(tagged.pair.secure)), expected);
+          for (const modes of Object.values(tagged)) {
+            assert.deepEqual(Buffer.from(binary(modes.secure)), expected);
+          }
+          console.log('Verified the installed default and full decoders from GitHub Packages.');
+          NODE
