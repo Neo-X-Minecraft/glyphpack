@@ -1,6 +1,6 @@
 # Release notes
 
-## 1.0.1 (unreleased)
+## 1.0.1 — 2026-11-29
 
 - The CLI reports a second encode input, ignored options alongside `build --all`,
   and inject templates missing `__PAYLOAD__` before writing output.
