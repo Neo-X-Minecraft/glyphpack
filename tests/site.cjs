@@ -69,6 +69,11 @@ async function main() {
       );
     await idle();
     assert.match(await page.locator("#output").textContent(), /GlyphPack/);
+    const filters = (await page.locator("#payload-file").getAttribute("accept")).split(",");
+    for (const suffix of [".gp8", ".gp16", ".gp1252"]) assert(filters.includes(suffix));
+    const {encode} = await import("../site/encoder-host.mjs");
+    for (const codec of ["constructor", "toString", "__proto__", "unknown"])
+      assert.throws(() => encode(null, new Uint8Array(), 2, false, codec), /Unsupported encoder packing/);
     assert.equal(await page.locator("#integrity").inputValue(), "secure");
     assert.equal(await page.locator("#memory").isChecked(), false);
     for (const [id, title] of [
@@ -148,6 +153,22 @@ async function main() {
     assert.equal(await page.locator("#output").textContent(), text);
     const bytes = await download("download-bytes");
     assert.equal(await fs.readFile(bytes, "utf8"), text);
+    // Reopen an actual export in each native charset, including Windows C1 digits.
+    for (const [packing, extension] of [
+      ["pair", ".gp16"], ["ans", ".gp16"], ["windows", ".gp1252"], ["utf8", ".gp8"],
+    ]) {
+      await page.locator("#packing").selectOption(packing);
+      await page.locator("#encode").click();
+      await idle();
+      const file = await download("download-payload");
+      assert.equal(path.extname(file), extension);
+      await page.locator("#payload-file").setInputFiles(file);
+      await idle();
+      await page.locator("#decode").click();
+      await idle();
+      assert.equal(await page.locator("#status").getAttribute("class"), "");
+      assert.equal(await fs.readFile(await download("download-bytes"), "utf8"), text);
+    }
     // Recovery keeps the good result and exports its successful policy/metadata.
     await page.locator("#payload").fill("bad");
     await page.locator("#decode").click();
@@ -173,10 +194,54 @@ async function main() {
     );
     assert.equal(await offline.locator("pre").textContent(), text);
     await offline.close();
+    // In unchecked mode these two byte transports can carry noncanonical text.
+    // An HTML export must decode the same input that the user imported.
+    const {binary: decode} = await import("../dist/full.min.mjs");
+    await page.locator("#format").uncheck();
+    await page.locator("#integrity").selectOption("none");
+    for (const tag of ["\x0b", "\x0e"]) {
+      const payload = tag + "0~u2AAHAB\0D\rFGH";
+      const expected = Buffer.from(decode(payload, {verifyData: "none", verifyFormat: false}));
+      await page.locator("#payload-file").setInputFiles({
+        name: "unchecked.gp8", mimeType: "application/octet-stream", buffer: Buffer.from(payload),
+      });
+      await idle();
+      await page.locator("#decode").click();
+      await idle();
+      assert.equal(await page.locator("#status").getAttribute("class"), "");
+      assert.deepEqual(await fs.readFile(await download("download-payload")), Buffer.from(payload));
+      assert.deepEqual(await fs.readFile(await download("download-bytes")), expected);
+      const viewer = await context.newPage();
+      await viewer.route(/^https?:/, route => route.abort());
+      await viewer.goto(pathToFileURL(await download("download-html")).href);
+      const [original] = await Promise.all([
+        viewer.waitForEvent("download"), viewer.locator("a[download]").click(),
+      ]);
+      assert.deepEqual(await fs.readFile(await original.path()), expected);
+      await viewer.close();
+    }
+    await page.locator("#format").check();
+    await page.locator("#integrity").selectOption("secure");
     // Binary files and browser-native gzip preserve every byte.
     // UTF-8 modes use their own search and intentionally disable #effort.
     assert.equal(await page.locator("#effort").isDisabled(), true);
     await page.locator("#packing").selectOption("pair");
+    const prefix = "a".repeat(65535);
+    for (const character of ["é", "€", "🌍"]) {
+      await page.locator("#input").fill(prefix + character);
+      await page.locator("#encode").click();
+      await idle();
+      assert.equal(await page.locator("#output").textContent(), prefix);
+      assert.equal(await fs.readFile(await download("download-bytes"), "utf8"), prefix + character);
+      if (character === "🌍") {
+        const viewer = await context.newPage();
+        await viewer.route(/^https?:/, route => route.abort());
+        await viewer.goto(pathToFileURL(await download("download-html")).href);
+        await viewer.locator("pre").waitFor();
+        assert.equal(await viewer.locator("pre").textContent(), prefix);
+        await viewer.close();
+      }
+    }
     const binary = Buffer.from(
       Array.from({ length: 65537 }, (_, i) => i & 255),
     );

@@ -131,9 +131,6 @@ function showPayload(text) {
     ? `${text.length.toLocaleString()} glyphs · preview only; download keeps all`
     : `${text.length.toLocaleString()} UTF-16 code units`;
 }
-function currentPayload() {
-  return state.payload.length > 65536 ? state.payload : $("payload").value;
-}
 function displayName(name) {
   return name.replace(/\.gz$/i, "") || "decoded.bin";
 }
@@ -176,11 +173,13 @@ function render() {
       (bytes.length > 512 ? "\n… hex preview limited to 512 bytes" : "")
     );
   };
+  const preview = bytes.subarray(0, 65536);
   let text = "";
   try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(
-      bytes.subarray(0, 65536),
-    );
+    // A preview may end inside a valid multibyte character. Only flush at EOF.
+    text = new TextDecoder("utf-8", { fatal: true }).decode(preview, {
+      stream: preview.length < bytes.length,
+    });
   } catch {
     text = "";
   }
@@ -204,7 +203,7 @@ function render() {
     )
       text = hex();
     else if (!text && bytes.length)
-      text = new TextDecoder().decode(bytes.subarray(0, 65536));
+      text = new TextDecoder().decode(preview, { stream: preview.length < bytes.length });
     else if (bytes.length < 65536 && /^\s*[\[{]/.test(text)) {
       try {
         text = JSON.stringify(JSON.parse(text), null, 2);
@@ -311,7 +310,9 @@ $("encode").onclick = () =>
   });
 $("decode").onclick = () =>
   action("Decoding…", async () => {
-    showPayload(currentPayload());
+    // Input events update state for edits. Imported text may contain CR, which
+    // reading textarea.value would silently normalize before an unchecked decode.
+    showPayload(state.payload);
     const opts = options();
     const result = await rpc("decode", {
       payload: state.payload,
@@ -489,15 +490,21 @@ async function standalone() {
     const fastUtf8 = payload.charCodeAt(0) === 11,
       compactUtf8 = payload.charCodeAt(0) === 14,
       isUtf8 = fastUtf8 || compactUtf8;
-    const container = compactUtf8
+    // Unchecked text can contain units that the HTML tokenizer normalizes.
+    // A quoted JS string preserves the exact input accepted by the decoder.
+    const useContainer = isUtf8 && (mode.verifyFormat || (
+      !/[\0\r\ud800-\udfff]/.test(payload) &&
+      (!compactUtf8 || !/<(?:\/?script|!--)/i.test(payload))
+    ));
+    const container = useContainer && compactUtf8
       ? `<script type="application/octet-stream" id="payload">${payload}</script>`
-      : fastUtf8
+      : useContainer && fastUtf8
         ? `<textarea hidden id="payload">${payload.replaceAll("&", "&amp;").replace(/<(?=\/textarea)/gi, "&lt;")}</textarea>`
         : "";
-    const expression = isUtf8
+    const expression = useContainer
       ? "document.getElementById('payload').textContent"
       : literal(payload);
-    const script = `const moduleUrl=URL.createObjectURL(new Blob([${literal(source)}],{type:'text/javascript'}));\nconst {binary}=await import(moduleUrl);URL.revokeObjectURL(moduleUrl);\nlet bytes=binary(${expression},${literal(mode)});\nconst meta=${literal(meta)};\nif(meta.gzip){bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());meta.name=meta.name.replace(/\\.gz$/i,'');meta.mime=meta.name.endsWith('.svg')?'image/svg+xml':meta.name.endsWith('.json')?'application/json':'application/octet-stream';}\ndocument.title=meta.name;document.querySelector('h1').textContent=meta.name;\nconst url=URL.createObjectURL(new Blob([bytes],{type:meta.mime}));const a=document.querySelector('a');a.href=url;a.download=meta.name;\nif(/^image\\/(png|jpeg|webp|gif|svg\\+xml)$/.test(meta.mime)){const img=document.createElement('img');img.src=url;img.alt=meta.name;document.querySelector('main').append(img);}else{const pre=document.createElement('pre');pre.textContent=new TextDecoder().decode(bytes.subarray(0,65536))||'[Empty file]';document.querySelector('main').append(pre);}`;
+    const script = `const moduleUrl=URL.createObjectURL(new Blob([${literal(source)}],{type:'text/javascript'}));\nconst {binary}=await import(moduleUrl);URL.revokeObjectURL(moduleUrl);\nlet bytes=binary(${expression},${literal(mode)});\nconst meta=${literal(meta)};\nif(meta.gzip){bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());meta.name=meta.name.replace(/\\.gz$/i,'');meta.mime=meta.name.endsWith('.svg')?'image/svg+xml':meta.name.endsWith('.json')?'application/json':'application/octet-stream';}\ndocument.title=meta.name;document.querySelector('h1').textContent=meta.name;\nconst url=URL.createObjectURL(new Blob([bytes],{type:meta.mime}));const a=document.querySelector('a');a.href=url;a.download=meta.name;\nif(/^image\\/(png|jpeg|webp|gif|svg\\+xml)$/.test(meta.mime)){const img=document.createElement('img');img.src=url;img.alt=meta.name;document.querySelector('main').append(img);}else{const pre=document.createElement('pre');pre.textContent=new TextDecoder().decode(bytes.subarray(0,65536),{stream:bytes.length>65536})||'[Empty file]';document.querySelector('main').append(pre);}`;
     const html = `<!doctype html><meta charset="${isUtf8 ? "utf-8" : "utf-16le"}"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline' blob: 'wasm-unsafe-eval';style-src 'unsafe-inline';img-src blob:;base-uri 'none';object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlyphPack file</title><style>body{color-scheme:dark;background:#101214;color:#e7ebe8;max-width:900px;margin:40px auto;padding:20px;font:14px system-ui}h1{font-size:22px}a{color:inherit}pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #394038;padding:20px}img{max-width:100%}</style><h1>Loading…</h1><a>Download original bytes</a><main></main>${container}<script type="module">${script}</script>`;
     let data;
     if (isUtf8) data = utf8.encode("\ufeff" + html);

@@ -4,15 +4,14 @@
 // leading indicator instead of treating a code unit as a stream marker.
 const utf16 = new TextDecoder("utf-16le", { fatal: true, ignoreBOM: true });
 const utf8 = new TextDecoder();
+const codecs = ["pair", "ans", "windows", "utf8", "utf8-compact"];
 
 // Integrity modes: 0=none, 1=XXH32, 2=BLAKE3. Defaults match the Rust encoder.
 export function encode(api, bytes, mode = 2, exact = true, packing = "pair") {
   if (mode !== 0 && mode !== 1 && mode !== 2)
     throw Error("Unsupported encoder integrity mode");
-  const codec = { pair: 0, ans: 1, windows: 2, utf8: 3, "utf8-compact": 4 }[
-    packing
-  ];
-  if (codec === undefined) throw Error("Unsupported encoder packing");
+  const codec = codecs.indexOf(packing);
+  if (codec < 0) throw Error("Unsupported encoder packing");
   const pointer = api.input_ptr(bytes.length);
   new Uint8Array(api.memory.buffer, pointer, bytes.length).set(bytes);
   if (api.encode(mode, +exact, codec)) {
