@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.0.1 (unreleased)
+
+- The CLI reports a second encode input, ignored options alongside `build --all`,
+  and inject templates missing `__PAYLOAD__` before writing output.
+- The injector accepts UTF-8 and UTF-16LE payload files with a byte order mark
+  and preserves the document charset when a UTF-8 template starts with one.
+- The workbench file picker includes all native payload extensions. Unchecked
+  UTF-8 files keep their exact text through import and standalone export.
+  A text preview ending inside a multibyte character now shows the complete
+  characters that fit. The browser encoder rejects unknown codec names.
+- The npm package includes the three runnable examples. Benchmark links in
+  packaged documentation point to the archived measurements.
+
 ## 1.0.0 — 2026-11-18
 
 A clean format/API baseline and overhaul. All earlier payload compatibility is

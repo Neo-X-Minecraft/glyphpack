@@ -1,6 +1,6 @@
 # GlyphPack
 
-Dense binary payloads for standalone HTML. **NeoX · 0BSD · 1.0.0.**
+Dense binary payloads for standalone HTML. **NeoX · 0BSD · 1.0.1.**
 Rust encodes and builds; selected JS/Wasm paths decode. Chrome 109+ is the browser
 baseline; performance is measured on Chromium 156.0.8078.79.
 
@@ -90,6 +90,6 @@ npm run test:site
 ```
 
 [Format](docs/format.md) · [CLI](docs/cli.md) · [Configuration](docs/configuration.md) · [Source map](docs/source-map.md) ·
-[Measurements](benchmarks/results/integration/report.md) ·
-[History](docs/history.md) · [Refinement results](benchmarks/results/refinement/report.md) ·
+[Measurements](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.0.0/benchmarks/results/integration/report.md) ·
+[History](docs/history.md) · [Refinement results](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.0.0/benchmarks/results/refinement/report.md) ·
 [Release notes](CHANGELOG.md).

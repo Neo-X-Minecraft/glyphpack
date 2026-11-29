@@ -66,11 +66,11 @@ payloads are on a hot path. Results depend on the browser and CPU.
 - COOP/COEP improves timer resolution only; the runtime requires neither shared
   memory nor cross-origin isolation.
 
-[Compact summary CSV](../benchmarks/results/compact-hash/summary.csv),
-[hash-only samples](../benchmarks/results/compact-hash/hash.csv),
-[hash environment and raw data](../benchmarks/results/compact-hash/hash.json),
-[decode samples](../benchmarks/results/compact-hash/decode.csv), and
-[decode environment and raw data](../benchmarks/results/compact-hash/decode.json).
+[Compact summary CSV](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.0.0/benchmarks/results/compact-hash/summary.csv),
+[hash-only samples](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.0.0/benchmarks/results/compact-hash/hash.csv),
+[hash environment and raw data](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.0.0/benchmarks/results/compact-hash/hash.json),
+[decode samples](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.0.0/benchmarks/results/compact-hash/decode.csv), and
+[decode environment and raw data](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.0.0/benchmarks/results/compact-hash/decode.json).
 All summary times are medians of three process medians. Extra time is
 `100 * (compact / expanded - 1)`, not a throughput percentage.
 

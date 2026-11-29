@@ -1,4 +1,4 @@
-# Start with GlyphPack 1.0.0
+# Start with GlyphPack 1.0.1
 
 By NeoX, under 0BSD. Install `npm install glyphpack` for prebuilt decoder modules
 and TypeScript declarations. Import `glyphpack` for secure pair or
@@ -19,7 +19,7 @@ Full exports binary and warmup only. Defaults are strict BLAKE3 and memory false
 Required Wasm is embedded as gzip/base64. Sizes and policies are in profiles.json.
 Chrome 109+ is the browser target. Retired payload formats are unsupported.
 
-A local npm archive can be installed with npm install ./glyphpack-1.0.0.tgz.
+A local npm archive can be installed with npm install ./glyphpack-1.0.1.tgz.
 The native CLI's encode/inject commands work independently of the checkout.
 Linux CLI archives are static x86_64/aarch64 binaries with third-party notices.
 The web ZIP includes modules, declarations, examples, docs and benchmark results.

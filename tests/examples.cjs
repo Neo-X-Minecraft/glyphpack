@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const {execFileSync} = require("node:child_process");
-const root = path.resolve(__dirname, "..");
+const root = process.argv[2] || path.resolve(__dirname, "..");
 const expected = "Hello from GlyphPack. ✓";
 for (const [name, count] of [["usage", 1], ["usage-none", 1], ["usage-full", 60]]) {
   const output = execFileSync(process.execPath, [`examples/${name}.mjs`], {

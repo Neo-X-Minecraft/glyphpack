@@ -29,7 +29,7 @@ const fs = require("node:fs/promises"),
     );
     for (const file of packed.files)
       assert(
-        /^(dist\/|docs\/|LICENSE$|README.md$|CHANGELOG.md$|package.json$)/.test(file.path),
+        /^(dist\/|docs\/|examples\/usage(?:-full|-none)?\.mjs$|LICENSE$|README.md$|CHANGELOG.md$|package.json$)/.test(file.path),
         "Unexpected published file: " + file.path,
       );
     assert(packed.files.some((f) => f.path === "dist/full.min.d.mts"));
@@ -49,6 +49,10 @@ const fs = require("node:fs/promises"),
       ],
       temp,
     );
+    const installed = path.join(temp, "node_modules", "glyphpack");
+    execFileSync(process.execPath, [path.join(__dirname, "examples.cjs"), installed], {
+      stdio: "inherit",
+    });
     const fixture = JSON.parse(
       await fs.readFile(
         path.join(root, "tests/fixtures/package-packets.json"),
