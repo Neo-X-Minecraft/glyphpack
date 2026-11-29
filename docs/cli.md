@@ -1,4 +1,4 @@
-# GlyphPack 1.0.0 CLI
+# GlyphPack 1.0.1 CLI
 
 NeoX · 0BSD. Encode/inject need no Node or adjacent sources. Source builds need
 a matching checkout and the documented toolchain.
@@ -18,6 +18,8 @@ glyphpack build --all
 Templates supply `__PAYLOAD__`, optionally `__CHARSET__`, and an inline module that
 reads exact data-element textContent. UTF-8 output is detected from current
 indicators; Windows-1252 is explicit. UTF-16LE documents have a BOM.
+The injector accepts a leading BOM in UTF-8 templates and UTF-8 or UTF-16LE
+payload files. A missing payload marker is an error.
 
 Defaults: pair, strict format, BLAKE3, memory false. Packing/format/data/memory
 axes accept nonempty subsets. Multiple values add runtime handling, one fixes

@@ -79,7 +79,7 @@ fn main_impl() -> Result<()> {
         }
         "encode" => {
             let mut options = EncodeOptions::default();
-            let (mut input, mut output, mut text) = ("-", None, false);
+            let (mut input, mut output, mut text) = (None, None, false);
             let mut at = 0;
             while at < args.len() {
                 match args[at].as_str() {
@@ -107,13 +107,16 @@ fn main_impl() -> Result<()> {
                     }
                     "--text" => text = true,
                     "-o" | "--output" => output = Some(next(args, &mut at)?),
-                    "-" => input = "-",
-                    s if !s.starts_with('-') => input = s,
+                    s if s == "-" || !s.starts_with('-') => {
+                        if input.replace(s).is_some() {
+                            return Err("encode accepts one input file or stdin".into());
+                        }
+                    }
                     s => return Err(format!("Unknown encode option: {s}")),
                 }
                 at += 1;
             }
-            let data = read(input)?;
+            let data = read(input.unwrap_or("-"))?;
             if text {
                 write(output, encoder::encode_text(&data, &options)?.as_bytes())
             } else {
@@ -178,6 +181,11 @@ fn main_impl() -> Result<()> {
                 );
             }
             if all {
+                if args.len() != 1 {
+                    return Err(
+                        "--all writes every standard profile and takes no other options".into(),
+                    );
+                }
                 println!("{}", tooling::profiles::build_all(&root()?)?);
                 return Ok(());
             }
@@ -229,10 +237,16 @@ fn main_impl() -> Result<()> {
                 );
             }
             let template = String::from_utf8(read(paths[0])?).map_err(|e| e.to_string())?;
+            let template = template.strip_prefix('\u{feff}').unwrap_or(&template);
+            if !template.contains("__PAYLOAD__") {
+                return Err("Template is missing __PAYLOAD__".into());
+            }
             let raw = read(paths[1])?;
+            // Treat a transport BOM as a file signature, outside the logical packet.
             if encoding == "auto" {
-                encoding = if raw.first().is_some_and(|b| matches!(b, 11 | 14))
-                    && raw.get(1).is_some_and(|b| matches!(b, b'0'..=b'2'))
+                encoding = if raw.starts_with(&[0xef, 0xbb, 0xbf])
+                    || raw.first().is_some_and(|b| matches!(b, 11 | 14))
+                        && raw.get(1).is_some_and(|b| matches!(b, b'0'..=b'2'))
                 {
                     "utf8"
                 } else {
@@ -255,9 +269,10 @@ fn main_impl() -> Result<()> {
                     .collect();
                 String::from_utf16(&units).map_err(|e| e.to_string())?
             };
-            let element = injector::payload_element("payload", &text, &BTreeMap::new())?;
+            let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+            let element = injector::payload_element("payload", text, &BTreeMap::new())?;
             let html = injector::inject_html(
-                &template,
+                template,
                 &BTreeMap::from([
                     ("__PAYLOAD__".into(), element),
                     (
