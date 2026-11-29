@@ -18,6 +18,19 @@ const names = ["pair", "ans", "windows"],
 const recommendedSources = ["recommended", "recommended-full"].map((n) =>
   fs.readFileSync(path.join(root, "dist/" + n + ".min.mjs"), "utf8"),
 );
+// A page owns its ESM registry and the Wasm instances retained by its imports.
+// Closing each batch's page releases those reservations before the next batch.
+async function openModules(browser, origin, sources) {
+  const page = await browser.newPage();
+  await page.goto(origin);
+  const urls = sources.map(source =>
+    "data:text/javascript;base64," + Buffer.from(source).toString("base64"),
+  );
+  await page.evaluate(async urls => {
+    globalThis.modules = await Promise.all(urls.map(url => import(url)));
+  }, urls);
+  return page;
+}
 // Observe the real ABI calls to prove the public no-argument policy, without
 // exposing diagnostic state or adding tracking overhead to shipped modules.
 async function observedModule(source) {
@@ -443,32 +456,12 @@ function physicalFiles() {
         args: ["--no-sandbox"],
       });
       try {
-        const page = await browser.newPage();
-        await page.goto(origin);
-        await page.evaluate(
-          async (urls) =>
-            (globalThis.modules = await Promise.all(
-              urls.map((u) => import(u)),
-            )),
-          v.builds
-            .map(
-              (b) =>
-                "data:text/javascript;base64," +
-                Buffer.from(b.source).toString("base64"),
-            )
-            .concat(
-              recommendedSources.map(
-                (s) =>
-                  "data:text/javascript;base64," +
-                  Buffer.from(s).toString("base64"),
-              ),
-            ),
-        );
-        const recommended = await page.evaluate(
-          ({ start, rows }) => {
+        const recommendedPage = await openModules(browser, origin, recommendedSources);
+        const recommended = await recommendedPage.evaluate(
+          (rows) => {
             let cases = 0;
             for (let i = 0; i < 2; i++) {
-              const m = modules[start + i],
+              const m = modules[i],
                 names = i ? ["pair", "ans"] : ["pair"],
                 row = rows.find(
                   (r) => r.kind === "secure" && r.rawHex.length === 514,
@@ -539,9 +532,10 @@ function physicalFiles() {
             }
             return cases;
           },
-          { start: v.builds.length, rows: v.rows },
+          v.rows,
         );
-        const warmed = await page.evaluate(
+        await recommendedPage.close();
+        const checkWarmup = (page, builds) => page.evaluate(
           ({ builds, rows }) => {
             let count = 0;
             for (let i = 0; i < builds.length; i++) {
@@ -630,9 +624,9 @@ function physicalFiles() {
             }
             return count;
           },
-          { builds: v.builds.map(({ source, wasm, ...b }) => b), rows: v.rows },
+          { builds, rows: v.rows },
         );
-        const official = await page.evaluate(
+        const checkOfficial = (page, builds) => page.evaluate(
           ({ builds, answers }) => {
             let cases = 0;
             for (let i = 0; i < builds.length; i++) {
@@ -652,11 +646,11 @@ function physicalFiles() {
             return cases;
           },
           {
-            builds: v.builds.map(({ source, wasm, ...b }) => b),
+            builds,
             answers: v.official,
           },
         );
-        const counts = await page.evaluate(
+        const checkPackets = (page, builds) => page.evaluate(
           ({ builds, rows, names, tags }) => {
             let positive = 0,
               unsupported = 0,
@@ -760,17 +754,30 @@ function physicalFiles() {
             return { positive, unsupported, rejected };
           },
           {
-            builds: v.builds.map(({ source, wasm, ...b }) => b),
+            builds,
             rows: v.rows,
             names,
             tags,
           },
         );
-        const full = v.builds.findIndex(
+        const counts = { positive: 0, unsupported: 0, rejected: 0 };
+        let warmed = 0, official = 0;
+        for (let at = 0; at < v.builds.length; at += 3) {
+          const batch = v.builds.slice(at, at + 3);
+          const page = await openModules(browser, origin, batch.map(b => b.source));
+          const profiles = batch.map(({ source, wasm, ...profile }) => profile);
+          warmed += await checkWarmup(page, profiles);
+          official += await checkOfficial(page, profiles);
+          const result = await checkPackets(page, profiles);
+          for (const key of Object.keys(counts)) counts[key] += result[key];
+          await page.close();
+        }
+        const full = v.builds.find(
           (b) => b.packings.length === 3 && !b.core,
         );
+        const page = await openModules(browser, origin, [full.source]);
         const large = await page.evaluate(
-          async ({ items, full, origin }) => {
+          async ({ items, origin }) => {
             let cases = 0;
             for (let i = 0; i < items.length; i++) {
               const raw = await (
@@ -782,7 +789,7 @@ function physicalFiles() {
               }).decode(raw);
               for (const verifyFormat of [false, true])
                 for (const memoryHeavy of [false, true]) {
-                  const out = modules[full].binary(text, {
+                  const out = modules[0].binary(text, {
                     verifyFormat,
                     verifyData: "secure",
                     memoryHeavy,
@@ -796,7 +803,7 @@ function physicalFiles() {
             }
             return cases;
           },
-          { items: v.large.map(({ file, ...i }) => i), full, origin },
+          { items: v.large.map(({ file, ...i }) => i), origin },
         );
         let offline = 0;
         await page.route(/^https?:/, (route) => route.abort());
