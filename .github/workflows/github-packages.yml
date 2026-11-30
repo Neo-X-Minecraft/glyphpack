@@ -93,10 +93,14 @@ jobs:
           const name = process.env.PACKAGE_NAME;
           const { binary: pair } = await import(name);
           const { binary } = await import(`${name}/full`);
+          const { encode } = await import(`${name}/encoder`);
           const expected = Buffer.from(rawHex, 'hex');
           assert.deepEqual(Buffer.from(pair(tagged.pair.secure)), expected);
           for (const modes of Object.values(tagged)) {
             assert.deepEqual(Buffer.from(binary(modes.secure)), expected);
           }
-          console.log('Verified the installed default and full decoders from GitHub Packages.');
+          for (const packing of Object.keys(tagged)) {
+            assert.deepEqual(Buffer.from(binary(encode(expected, { packing }))), expected);
+          }
+          console.log('Verified the installed encoder and decoders from GitHub Packages.');
           NODE

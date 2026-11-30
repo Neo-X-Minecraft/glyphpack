@@ -1,4 +1,4 @@
-# GlyphPack 1.0.1 CLI
+# GlyphPack 1.1.0 CLI
 
 NeoX · 0BSD. Encode/inject need no Node or adjacent sources. Source builds need
 a matching checkout and the documented toolchain.

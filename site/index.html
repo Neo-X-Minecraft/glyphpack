@@ -284,11 +284,14 @@ glyphpack encode input.bin \
       <section id="downloads" class="section">
         <div class="section-heading">
           <h2>04 <span>Take only what you need</span></h2>
-          <a href="https://github.com/Neo-X-Minecraft/glyphpack/releases/latest"
+          <a href="https://github.com/Neo-X-Minecraft/glyphpack/releases/tag/v1.1.0"
             >All release files ↗</a
           >
         </div>
         <div class="download-grid">
+          <a href="lib/encoder.mjs" download><strong>Encoder</strong>
+            <span>Encode bytes with any of the five packings</span>
+            <code>encoder.mjs ↓</code></a>
           <a href="lib/default.min.mjs" download
             ><strong>Default</strong
             ><span>__DEFAULT_BYTES__ bytes · fixed BLAKE3 + format checks</span
@@ -305,7 +308,7 @@ glyphpack encode input.bin \
         </div>
         <p class="fine">
           Each file is self-contained. Native gzip + base64 loads its Wasm once
-          during import; binary() is synchronous afterward. The optional memory
+          during import. Encoding and decoding are synchronous afterward. The optional memory
           lookup is off by default.
         </p>
       </section>
@@ -319,8 +322,8 @@ glyphpack encode input.bin \
         ></span
       >
       <a
-        href="https://github.com/Neo-X-Minecraft/glyphpack/blob/main/docs/performance.md"
-        >Benchmark results ↗</a
+        href="https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.1.0/benchmarks/results/v1.1.0/README.md"
+        >1.1.0 benchmarks ↗</a
       >
     </footer>
   </body>

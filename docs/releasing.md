@@ -12,7 +12,8 @@ artifacts without publishing them.
 5. Run the manual **packages** workflow on the final commit. It tests static
    Linux x86_64/aarch64 CLIs and packages browser modules with licenses.
 6. Download its Actions artifacts, verify their checksums, retain benchmark results,
-   and create one `SHA256SUMS` covering the final release assets.
+   and use the combined `release-assets` artifact. It contains one `SHA256SUMS`
+   covering both native archives, the encoder, decoders, benchmark ZIP and npm archive.
 7. Tag that tested commit with the maintainer's identity, then publish the GitHub
    release with those exact assets. Download the published assets and check them
    against the checksum manifest.

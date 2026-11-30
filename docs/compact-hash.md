@@ -17,10 +17,11 @@ Hashing alone, Chromium 156.0.8078.79 on Linux aarch64:
 | 1 MiB | 2.058 ms | 2.076 ms | +0.9% |
 | 10 MiB | 20.600 ms | 20.810 ms | +1.0% |
 
-Small inputs use the scalar compressor throughout. For larger inputs, most work
-uses the unchanged SIMD implementation; compact scalar rounds handle remaining
-chunks and tree parents. The current SIMD prefix loop deliberately leaves the
-final one to four chunks scalar, so an exact 4 KiB input still uses scalar rounds.
+In the 1.0.0 builds measured here, small inputs used the scalar compressor.
+The SIMD loop processed groups of four chunks and left the final one to four
+chunks and tree parents to the scalar compressor. That included the entire
+input at exactly 4 KiB. The 1.1.0 encoder and decoder process a final
+group of four complete chunks with SIMD and fold the root separately.
 
 The separate **complete Pair decode** test uses the actual recommended ESM
 modules, fixed BLAKE3 and format verification, and memory-heavy optimization off.

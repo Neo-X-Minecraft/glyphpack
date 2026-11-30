@@ -1,11 +1,11 @@
 # GlyphPack
 
-Dense binary payloads for standalone HTML. **NeoX · 0BSD · 1.0.1.**
+Dense binary payloads for standalone HTML. **NeoX · 0BSD · 1.1.0.**
 Rust encodes and builds; selected JS/Wasm paths decode. Chrome 109+ is the browser
 baseline; performance is measured on Chromium 156.0.8078.79.
 
 Try the [offline-capable workbench](https://neo-x-minecraft.github.io/glyphpack/),
-install the [npm decoder package](https://www.npmjs.com/package/glyphpack), or get
+install the [npm package](https://www.npmjs.com/package/glyphpack), or get
 the native CLI and browser archives from [GitHub releases](https://github.com/Neo-X-Minecraft/glyphpack/releases).
 1.0.0 establishes a new format/API baseline; earlier payloads are unsupported.
 
@@ -13,9 +13,20 @@ the native CLI and browser archives from [GitHub releases](https://github.com/Ne
 npm install glyphpack
 ```
 
-The package contains ready-to-import decoders and TypeScript declarations, with
-no runtime dependencies. Rust encodes payloads; use the CLI or workbench to create
-them. The default import supports pair with strict format and BLAKE3 checks fixed
+The package includes a standalone Rust/Wasm encoder, configurable decoder
+modules and TypeScript declarations. Import each entry point independently.
+
+```js
+import { encode } from "glyphpack/encoder";
+import { binary } from "glyphpack/full";
+
+const packet = encode(Uint8Array.of(0, 128, 255), { packing: "utf8" });
+const original = binary(packet);
+```
+
+[Encoder API](docs/encoder.md) · [Downloads](docs/downloads.md) · [1.1.0 benchmark results](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.1.0/benchmarks/results/v1.1.0/README.md)
+
+The default import supports pair with strict format and BLAKE3 checks fixed
 on. Import `glyphpack/full` when you need every codec and runtime option.
 
 | Packing      | Document encoding | Use                                       |

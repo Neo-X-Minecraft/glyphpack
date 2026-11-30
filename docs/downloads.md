@@ -1,29 +1,26 @@
-# Start with GlyphPack 1.0.1
+# GlyphPack 1.1.0 downloads
 
-By NeoX, under 0BSD. Install `npm install glyphpack` for prebuilt decoder modules
-and TypeScript declarations. Import `glyphpack` for secure pair or
-`glyphpack/full` for all codecs and runtime options.
+Install `npm install glyphpack@1.1.0` for the browser encoder, independent
+decoder profiles and TypeScript declarations. Import `glyphpack/encoder` to
+encode and `glyphpack/full` to decode every packing. The default
+`glyphpack` import decodes Pair with strict format and BLAKE3 verification.
 
-Open dist/standalone.html directly for an offline example. The workbench's HTML
-exports also run under file:// without companion fetches. Separate ES modules
-follow normal browser origin rules; inline Blob imports are used in exports.
+| Download on the release page | Contents |
+| --- | --- |
+| `glyphpack-v1.1.0-encoder.zip` | Standalone browser encoder, declarations, example usage and licenses |
+| `glyphpack-v1.1.0-web.zip` | Browser decoder profiles, declarations, examples, documentation and offline HTML |
+| `glyphpack-v1.1.0-benchmarks.zip` | Comparison report, per-workload CSVs, raw timing samples and benchmark methods |
+| `glyphpack-v1.1.0-x86_64-unknown-linux-musl.tar.gz` | Static Linux CLI for x86_64 |
+| `glyphpack-v1.1.0-aarch64-unknown-linux-musl.tar.gz` | Static Linux CLI for AArch64 |
+| `glyphpack-1.1.0.tgz` | Installable npm archive |
+| `SHA256SUMS` | SHA-256 digest for each release asset |
 
-- default/recommended: pair, strict BLAKE3, memory false.
-- recommended-full: pair+ANS with the same fixed policies.
-- full: all five current codecs and all selected verification/memory options.
-- ans/windows/utf8/utf8-compact: secure single-codec profiles.
-- core/none: pair without optional verification, retaining mandatory safety bounds.
-- utf8-raw: current bare fast transport, structural checks and no digest.
+The release also offers individual encoder and decoder modules, encoder declarations,
+the full decoder's raw Wasm for direct ABI users, and `standalone.html` for a demo
+that opens directly from disk. When importing a module, its loader handles the
+embedded Wasm automatically. [All downloads](https://github.com/Neo-X-Minecraft/glyphpack/releases/tag/v1.1.0)
 
-Full exports binary and warmup only. Defaults are strict BLAKE3 and memory false.
-Required Wasm is embedded as gzip/base64. Sizes and policies are in profiles.json.
-Chrome 109+ is the browser target. Retired payload formats are unsupported.
-
-A local npm archive can be installed with npm install ./glyphpack-1.0.1.tgz.
-The native CLI's encode/inject commands work independently of the checkout.
-Linux CLI archives are static x86_64/aarch64 binaries with third-party notices.
-The web ZIP includes modules, declarations, examples, docs and benchmark results.
-Individual modules and the standalone HTML are also available as release assets.
-`SHA256SUMS` records the published asset checksums. The raw Wasm is an advanced
-ABI artifact; normal users should import a module with its embedded loader.
-See cli.md, configuration.md, format.md and the root README for commands and contracts.
+The `recommended-full` decoder handles Pair and ANS with strict checks. The
+`full` decoder handles all five packings and runtime policies. Single-codec
+profiles, a minimal Pair decoder and the raw UTF-8 transport are in the web ZIP.
+[Configuration](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.1.0/docs/configuration.md) · [Encoder API](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.1.0/docs/encoder.md) · [Comparison report](https://github.com/Neo-X-Minecraft/glyphpack/blob/v1.1.0/benchmarks/results/v1.1.0/README.md)

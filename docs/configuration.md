@@ -31,7 +31,7 @@ it does not accept framed `binary()` packets.
 ## Custom decoder builds
 
 Build from the matching source checkout. Install Node 20+, run `npm ci`, and
-install Rust with `wasm32v1-none` (plus `wasm32-unknown-unknown` for the workbench).
+install Rust with `wasm32v1-none` (plus `wasm32-unknown-unknown` for the encoder, the workbench, or `build --all`).
 CI uses Rust 1.99.1. The native library's minimum Rust version is 1.85.
 
 ```sh
