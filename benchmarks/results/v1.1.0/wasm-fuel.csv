@@ -1,0 +1,301 @@
+suite,codec,pattern,bytes,effort,verify_data,verify_format,memory_heavy,wasm_export,v1_0_1_first,start_first,final_first,v1_0_1_warm,start_warm,final_warm
+encode,ans,text,65536,full,secure,,,encode,12655716,12691055,12690936,11768045,11803381,11803264
+encode,pair,zero,65536,fast,secure,,,encode,5221780,3198455,3198338,4334091,2310768,2310652
+encode,pair,random,1048576,fast,secure,,,encode,258554059,202472250,201356066,257666212,199802235,198686053
+encode,windows,compressed-license,41888,full,secure,,,encode,109220510,55280125,55196204,109205957,53483401,53399482
+encode,utf8,compressed-license,41888,auto,secure,,,encode,81608494,22609455,22229152,81607842,22041621,21661321
+encode,utf8-compact,random,1048576,auto,secure,,,encode,830507835,416503568,416457397,830506788,415935731,415889563
+encode,pair,random,64,fast,secure,,,encode,1170051,1147187,1141230,282350,259488,253532
+encode,ans,text,4096,fast,secure,,,encode,1800594,1651403,1651397,913081,763887,763882
+encode,pair,sequential,65536,full,secure,,,encode,165601240,14066409,14066290,164713551,11396394,11396277
+encode,pair,ff,65536,fast,secure,,,encode,85523566,4284789,4259213,84635877,3397102,3371527
+encode,pair,random,1048576,full,secure,,,encode,2633146123,1233899436,1231800189,2632258276,1231229421,1229130176
+encode,utf8,text,1048576,auto,secure,,,encode,537295763,191324487,154635793,537295111,190756650,154067959
+encode,pair,sequential,4096,fast,secure,,,encode,11443824,3424759,3424752,10556135,754744,754739
+encode,pair,sequential,4097,fast,secure,,,encode,1174115,1129844,1129835,286426,242157,242149
+encode,pair,sequential,8192,fast,secure,,,encode,21720978,4134195,4134182,20833289,1464180,1464169
+encode,pair,sequential,1048576,fast,secure,,,encode,258302222,202056804,200940622,257414375,199386789,198270609
+encode,pair,random,1048576,fast,none,,,encode,243344118,187417817,186303691,242456271,184747802,183633678
+encode,pair,random,1048576,fast,fast,,,encode,249505467,193579189,192465061,248617620,190909174,189795048
+encode,pair,workbench-source,23852,fast,secure,,,encode,60994457,9515719,9515676,60106768,6845704,6845663
+encode,pair,workbench-source,23852,full,secure,,,encode,60994453,9515719,9515676,60106764,6845704,6845663
+encode,ans,workbench-source,23852,fast,secure,,,encode,62055176,10907101,10907058,61167505,8237257,8237216
+encode,ans,workbench-source,23852,full,secure,,,encode,62055172,10907101,10907058,61167501,8237257,8237216
+encode,windows,workbench-source,23852,fast,secure,,,encode,62352251,11012637,11012595,62337856,9216071,9216030
+encode,windows,workbench-source,23852,full,secure,,,encode,62352247,11012637,11012595,62337852,9216071,9216030
+encode,utf8,workbench-source,23852,auto,secure,,,encode,72896915,16086124,15741239,72896579,15518368,15173485
+encode,utf8-compact,workbench-source,23852,auto,secure,,,encode,79118751,19616768,19271879,79117315,19049012,18704125
+encode,pair,compressed-license,41888,fast,secure,,,encode,87248754,42263348,42155806,86360907,39593333,39485793
+encode,pair,compressed-license,41888,full,secure,,,encode,106181939,51996276,51912355,105294092,49326261,49242342
+encode,ans,compressed-license,41888,fast,secure,,,encode,89106328,44702027,44594485,88218657,42032183,41924643
+encode,ans,compressed-license,41888,full,secure,,,encode,108039513,54434955,54351034,107151842,51765111,51681192
+encode,windows,compressed-license,41888,fast,secure,,,encode,90287325,45547197,45439655,90272772,43750473,43642933
+encode,utf8-compact,compressed-license,41888,auto,secure,,,encode,92531576,24488269,24450650,92530752,23920435,23882819
+encode,pair,random,64,full,secure,,,encode,1170047,1147187,1141230,282346,259488,253532
+encode,ans,random,64,fast,secure,,,encode,1175481,1153576,1147619,287773,265865,259909
+encode,ans,random,64,full,secure,,,encode,1175477,1153576,1147619,287769,265865,259909
+encode,windows,random,64,fast,secure,,,encode,307220,284072,278116,292788,269639,263683
+encode,windows,random,64,full,secure,,,encode,307216,284072,278116,292784,269639,263683
+encode,utf8,random,64,auto,secure,,,encode,1645741,810128,807439,1645587,242371,239682
+encode,utf8-compact,random,64,auto,secure,,,encode,1673216,826095,823402,1672987,258338,255645
+encode,pair,zero,64,fast,secure,,,encode,925670,902268,902264,37969,14569,14566
+encode,pair,zero,64,full,secure,,,encode,925666,902268,902264,37965,14569,14566
+encode,ans,zero,64,fast,secure,,,encode,931157,908713,908709,43449,21002,20999
+encode,ans,zero,64,full,secure,,,encode,931153,908713,908709,43445,21002,20999
+encode,windows,zero,64,fast,secure,,,encode,62896,39209,39206,48464,24776,24773
+encode,windows,zero,64,full,secure,,,encode,62892,39209,39206,48460,24776,24773
+encode,utf8,zero,64,auto,secure,,,encode,1646221,809889,806502,1646067,242132,238745
+encode,utf8-compact,zero,64,auto,secure,,,encode,1672923,825877,822486,1672694,258120,254729
+encode,pair,text,64,fast,secure,,,encode,923945,900533,900529,36244,12834,12831
+encode,pair,text,64,full,secure,,,encode,923941,900533,900529,36240,12834,12831
+encode,ans,text,64,fast,secure,,,encode,929432,906978,906974,41724,19267,19264
+encode,ans,text,64,full,secure,,,encode,929428,906978,906974,41720,19267,19264
+encode,windows,text,64,fast,secure,,,encode,61171,37474,37471,46739,23041,23038
+encode,windows,text,64,full,secure,,,encode,61167,37474,37471,46735,23041,23038
+encode,utf8,text,64,auto,secure,,,encode,1644824,810580,807792,1644670,242823,240035
+encode,utf8-compact,text,64,auto,secure,,,encode,1671894,826581,823789,1671665,258824,256032
+encode,pair,random,4096,fast,secure,,,encode,11447385,7598346,7590083,10559696,4928331,4920070
+encode,pair,random,4096,full,secure,,,encode,11447381,7598346,7590083,10559692,4928331,4920070
+encode,ans,random,4096,fast,secure,,,encode,11631307,7839154,7830891,10743794,5169310,5161049
+encode,ans,random,4096,full,secure,,,encode,11631303,7839154,7830891,10743790,5169310,5161049
+encode,windows,random,4096,fast,secure,,,encode,10960614,7134962,7126700,10946377,5338396,5330135
+encode,windows,random,4096,full,secure,,,encode,10960610,7134962,7126700,10946373,5338396,5330135
+encode,utf8,random,4096,auto,secure,,,encode,63898437,9523790,9491263,63898258,8956427,8923900
+encode,utf8-compact,random,4096,auto,secure,,,encode,64976184,9708413,9707635,64975992,9141050,9140272
+encode,pair,zero,4096,fast,secure,,,encode,2451287,1102134,1101487,1563598,214447,213801
+encode,pair,zero,4096,full,secure,,,encode,2451283,1102134,1101487,1563594,214447,213801
+encode,ans,zero,4096,fast,secure,,,encode,2635494,1350379,1349732,1747981,462863,462217
+encode,ans,zero,4096,full,secure,,,encode,2635490,1350379,1349732,1747977,462863,462217
+encode,windows,zero,4096,fast,secure,,,encode,1964801,646187,645541,1950564,631949,631303
+encode,windows,zero,4096,full,secure,,,encode,1964797,646187,645541,1950560,631949,631303
+encode,utf8,zero,4096,auto,secure,,,encode,63645810,8583956,8442264,63645631,8016593,7874901
+encode,utf8-compact,zero,4096,auto,secure,,,encode,64688476,9191674,9049978,64687545,8624311,8482615
+encode,pair,text,4096,fast,secure,,,encode,1616387,1410308,1410302,728698,522621,522616
+encode,pair,text,4096,full,secure,,,encode,1616383,1410308,1410302,728694,522621,522616
+encode,ans,text,4096,full,secure,,,encode,1800590,1651403,1651397,913077,763887,763882
+encode,windows,text,4096,fast,secure,,,encode,1129901,947211,947206,1115664,932973,932968
+encode,windows,text,4096,full,secure,,,encode,1129897,947211,947206,1115660,932973,932968
+encode,utf8,text,4096,auto,secure,,,encode,63707131,9076727,8948420,63706952,8509364,8381057
+encode,utf8-compact,text,4096,auto,secure,,,encode,64774706,9686825,9558514,64773775,9119462,8991151
+encode,pair,random,65536,fast,secure,,,encode,91404748,46006995,45875763,90517059,43336980,43205750
+encode,pair,random,65536,full,secure,,,encode,165664706,79733209,79601954,164777017,77063194,76931941
+encode,ans,random,65536,fast,secure,,,encode,94309412,49820624,49689392,93421741,47150780,47019550
+encode,ans,random,65536,full,secure,,,encode,168569370,83546838,83415583,167681699,80876994,80745741
+encode,windows,random,65536,fast,secure,,,encode,96649161,51635362,51504130,96634608,49838638,49707408
+encode,windows,random,65536,full,secure,,,encode,170909119,85361576,85230321,170894566,83564852,83433599
+encode,utf8,random,65536,auto,secure,,,encode,92953751,30743769,30207492,92953257,30176090,29639815
+encode,utf8-compact,random,65536,auto,secure,,,encode,110023674,33649206,33645924,110023008,33081527,33078247
+encode,pair,zero,65536,full,secure,,,encode,5221780,3198455,3198338,4334091,2310768,2310652
+encode,ans,zero,65536,fast,secure,,,encode,8131213,7154020,7153902,7243542,6266346,6266230
+encode,ans,zero,65536,full,secure,,,encode,8131213,7154020,7153902,7243542,6266346,6266230
+encode,windows,zero,65536,fast,secure,,,encode,10470962,8968758,8968640,10456409,8954204,8954088
+encode,windows,zero,65536,full,secure,,,encode,10470962,8968758,8968640,10456409,8954204,8954088
+encode,utf8,zero,65536,auto,secure,,,encode,86832666,18190263,15789605,86832172,17622584,15221928
+encode,utf8-compact,zero,65536,auto,secure,,,encode,103363792,27824503,25423841,104552104,27256824,24856164
+encode,pair,text,65536,fast,secure,,,encode,85506828,39981888,39916227,84619139,37311873,37246214
+encode,pair,text,65536,full,secure,,,encode,9746283,8872438,8872320,8858594,7984751,7984634
+encode,ans,text,65536,fast,secure,,,encode,88416261,43800347,43734686,87528590,41130503,41064844
+encode,windows,text,65536,fast,secure,,,encode,90756010,45615085,45549424,90741457,43818361,43752702
+encode,windows,text,65536,full,secure,,,encode,14995465,14505793,14505674,14980912,14491239,14491122
+encode,utf8,text,65536,auto,secure,,,encode,91569631,19796626,17516713,91569137,19228947,16949036
+encode,utf8-compact,text,65536,auto,secure,,,encode,108466260,29421069,27141152,109697548,28853390,26573475
+encode,ans,random,1048576,fast,secure,,,encode,304985551,263448747,262332561,304097722,260778587,259662405
+encode,ans,random,1048576,full,secure,,,encode,2679577843,1294876164,1292776915,2678690014,1292206004,1290106759
+encode,windows,random,1048576,fast,secure,,,encode,355487754,305561803,304445618,355473201,303764921,302648739
+encode,windows,random,1048576,full,secure,,,encode,2730080046,1336989220,1334889972,2730065493,1335192338,1333093093
+encode,utf8,random,1048576,auto,secure,,,encode,557707774,370203501,361604800,557707122,369635664,361036966
+encode,pair,zero,1048576,fast,secure,,,encode,164713774,38519254,38491765,163825927,37631409,37603922
+encode,pair,zero,1048576,full,secure,,,encode,351603179,37490128,37487344,350715332,36602283,36599501
+encode,ans,zero,1048576,fast,secure,,,encode,211225123,101802127,101774637,210337294,100914295,100886808
+encode,ans,zero,1048576,full,secure,,,encode,398114528,100773001,100770216,397226699,99885169,99882387
+encode,windows,zero,1048576,fast,secure,,,encode,261727326,143915183,143887694,261712773,143900629,143873142
+encode,windows,zero,1048576,full,secure,,,encode,448616731,142886057,142883273,448602178,142871503,142868721
+encode,utf8,zero,1048576,auto,secure,,,encode,459489479,171868974,133324161,459488827,171301137,132756327
+encode,utf8-compact,zero,1048576,auto,secure,,,encode,723825672,325922381,287377563,742839395,325354386,286809572
+encode,pair,text,1048576,fast,secure,,,encode,258307471,202099403,200983219,257419624,199429388,198313206
+encode,pair,text,1048576,full,secure,,,encode,2632339091,252014821,252012790,2631451244,249344806,249342777
+encode,ans,text,1048576,fast,secure,,,encode,304818763,263156750,262040564,303930934,260486590,259370408
+encode,ans,text,1048576,full,secure,,,encode,2678850383,313072168,313070135,2677962554,310402008,310399979
+encode,windows,text,1048576,fast,secure,,,encode,355320966,305269806,304153621,355306413,303472924,302356742
+encode,windows,text,1048576,full,secure,,,encode,2729352586,355185224,355183192,2729338033,353388342,353386313
+encode,utf8-compact,text,1048576,auto,secure,,,encode,807456363,345210275,308521576,827158110,344642280,307953585
+decode,ans,text,65536,full,secure,,,decode,2723839,2612693,2612695,2596336,2485190,2485190
+decode,pair,zero,65536,fast,secure,,,decode,2560714,2449568,1208613,2433211,2322065,1081108
+decode,pair,random,1048576,fast,secure,,,decode,38340530,38236104,34617149,38213027,38108601,34489644
+decode,windows,compressed-license,41888,full,secure,,,decode,2622940,2623209,2602253,2611975,2612244,2591286
+decode,utf8,compressed-license,41888,auto,secure,,,verify_bytes,639779,640048,640048,639779,640048,640048
+decode,utf8-compact,random,1048576,auto,secure,,,decode_compact,103741374,103636948,103636948,103741314,103636888,103636888
+decode,pair,random,64,fast,secure,,,decode,137931,137915,137630,10435,10419,10132
+decode,ans,text,4096,fast,secure,,,decode,398457,286891,286893,270961,159395,159395
+decode,pair,sequential,65536,full,secure,,,decode,2626290,2515144,2289795,2498787,2387641,2162290
+decode,pair,ff,65536,fast,secure,,,decode,2560714,2449568,1208613,2433211,2322065,1081108
+decode,pair,random,1048576,full,secure,,,decode,38338371,38233945,34615032,38210868,38106442,34487527
+decode,utf8,text,1048576,auto,secure,,,verify_bytes,15373954,15269528,15269528,15373954,15269528,15269528
+decode,pair,sequential,4096,fast,secure,,,decode,392080,280514,266365,264584,153018,138867
+decode,pair,sequential,4097,fast,secure,,,decode,285129,285146,270996,157633,157650,143498
+decode,pair,sequential,8192,fast,secure,,,decode,541021,429483,401254,413525,301987,273756
+decode,pair,sequential,1048576,fast,secure,,,decode,38374018,38269592,34665043,38246515,38142089,34537538
+decode,pair,random,1048576,fast,none,,,decode,22966415,22966415,19347570,22838912,22838912,19220065
+decode,pair,random,1048576,fast,fast,,,decode,28930410,28930410,25311554,28802907,28802907,25184049
+decode,pair,workbench-source,23852,fast,secure,,,decode,1093282,1093402,1011369,965779,965899,883864
+decode,pair,workbench-source,23852,full,secure,,,decode,1093282,1093402,1011369,965779,965899,883864
+decode,ans,workbench-source,23852,fast,secure,,,decode,1128944,1129064,1129066,1001441,1001561,1001561
+decode,ans,workbench-source,23852,full,secure,,,decode,1128944,1129064,1129066,1001441,1001561,1001561
+decode,windows,workbench-source,23852,fast,secure,,,decode,1579589,1579709,1567771,1568631,1568751,1556811
+decode,windows,workbench-source,23852,full,secure,,,decode,1579589,1579709,1567771,1568631,1568751,1556811
+decode,utf8,workbench-source,23852,auto,secure,,,verify_bytes,444847,444967,444967,444847,444967,444967
+decode,utf8-compact,workbench-source,23852,auto,secure,,,verify_bytes,444847,444967,444967,444847,444967,444967
+decode,pair,compressed-license,41888,fast,secure,,,decode,1678895,1679164,1534609,1551392,1551661,1407104
+decode,pair,compressed-license,41888,full,secure,,,decode,1678895,1679164,1534609,1551392,1551661,1407104
+decode,ans,compressed-license,41888,fast,secure,,,decode,1743900,1744169,1744171,1616397,1616666,1616666
+decode,ans,compressed-license,41888,full,secure,,,decode,1743900,1744169,1744171,1616397,1616666,1616666
+decode,windows,compressed-license,41888,fast,secure,,,decode,2622940,2623209,2602253,2611975,2612244,2591286
+decode,utf8-compact,compressed-license,41888,auto,secure,,,decode_compact,4177364,4177633,4177633,4177304,4177573,4177573
+decode,pair,random,64,full,secure,,,decode,137931,137915,137630,10435,10419,10132
+decode,ans,random,64,fast,secure,,,decode,138280,138264,138266,10784,10768,10768
+decode,ans,random,64,full,secure,,,decode,138280,138264,138266,10784,10768,10768
+decode,windows,random,64,fast,secure,,,decode,24180,24164,24120,13222,13206,13160
+decode,windows,random,64,full,secure,,,decode,24180,24164,24120,13222,13206,13160
+decode,utf8,random,64,auto,secure,,,verify_bytes,8434,8418,8418,8434,8418,8418
+decode,utf8-compact,random,64,auto,secure,,,verify_bytes,8434,8418,8418,8434,8418,8418
+decode,pair,zero,64,fast,secure,,,decode,137719,137703,136624,10223,10207,9126
+decode,pair,zero,64,full,secure,,,decode,137719,137703,136624,10223,10207,9126
+decode,ans,zero,64,fast,secure,,,decode,138280,138264,138266,10784,10768,10768
+decode,ans,zero,64,full,secure,,,decode,138280,138264,138266,10784,10768,10768
+decode,windows,zero,64,fast,secure,,,decode,24180,24164,24120,13222,13206,13160
+decode,windows,zero,64,full,secure,,,decode,24180,24164,24120,13222,13206,13160
+decode,utf8,zero,64,auto,secure,,,verify_bytes,8434,8418,8418,8434,8418,8418
+decode,utf8-compact,zero,64,auto,secure,,,verify_bytes,8434,8418,8418,8434,8418,8418
+decode,pair,text,64,fast,secure,,,decode,137719,137703,137521,10223,10207,10023
+decode,pair,text,64,full,secure,,,decode,137719,137703,137521,10223,10207,10023
+decode,ans,text,64,fast,secure,,,decode,138280,138264,138266,10784,10768,10768
+decode,ans,text,64,full,secure,,,decode,138280,138264,138266,10784,10768,10768
+decode,windows,text,64,fast,secure,,,decode,24180,24164,24120,13222,13206,13160
+decode,windows,text,64,full,secure,,,decode,24180,24164,24120,13222,13206,13160
+decode,utf8,text,64,auto,secure,,,verify_bytes,8434,8418,8418,8434,8418,8418
+decode,utf8-compact,text,64,auto,secure,,,verify_bytes,8434,8418,8418,8434,8418,8418
+decode,pair,random,4096,fast,secure,,,decode,391807,280241,266084,264311,152745,138586
+decode,pair,random,4096,full,secure,,,decode,391807,280241,266084,264311,152745,138586
+decode,ans,random,4096,fast,secure,,,decode,398457,286891,286893,270961,159395,159395
+decode,ans,random,4096,full,secure,,,decode,398457,286891,286893,270961,159395,159395
+decode,windows,random,4096,fast,secure,,,decode,380113,268547,266487,369155,257589,255527
+decode,windows,random,4096,full,secure,,,decode,380113,268547,266487,369155,257589,255527
+decode,utf8,random,4096,auto,secure,,,verify_bytes,174743,63177,63177,174743,63177,63177
+decode,utf8-compact,random,4096,auto,secure,,,decode_compact,521630,410064,410064,521577,410011,410011
+decode,pair,zero,4096,fast,secure,,,decode,387944,276378,198943,260448,148882,71445
+decode,pair,zero,4096,full,secure,,,decode,387944,276378,198943,260448,148882,71445
+decode,ans,zero,4096,fast,secure,,,decode,398457,286891,286893,270961,159395,159395
+decode,ans,zero,4096,full,secure,,,decode,398457,286891,286893,270961,159395,159395
+decode,windows,zero,4096,fast,secure,,,decode,380113,268547,266487,369155,257589,255527
+decode,windows,zero,4096,full,secure,,,decode,380113,268547,266487,369155,257589,255527
+decode,utf8,zero,4096,auto,secure,,,verify_bytes,174743,63177,63177,174743,63177,63177
+decode,utf8-compact,zero,4096,auto,secure,,,verify_bytes,174743,63177,63177,174743,63177,63177
+decode,pair,text,4096,fast,secure,,,decode,387944,276378,262336,260448,148882,134838
+decode,pair,text,4096,full,secure,,,decode,387944,276378,262336,260448,148882,134838
+decode,ans,text,4096,full,secure,,,decode,398457,286891,286893,270961,159395,159395
+decode,windows,text,4096,fast,secure,,,decode,380113,268547,266487,369155,257589,255527
+decode,windows,text,4096,full,secure,,,decode,380113,268547,266487,369155,257589,255527
+decode,utf8,text,4096,auto,secure,,,verify_bytes,174743,63177,63177,174743,63177,63177
+decode,utf8-compact,text,4096,auto,secure,,,verify_bytes,174743,63177,63177,174743,63177,63177
+decode,pair,random,65536,fast,secure,,,decode,2623480,2512334,2286157,2495977,2384831,2158652
+decode,pair,random,65536,full,secure,,,decode,2624183,2513037,2286863,2496680,2385534,2159358
+decode,ans,random,65536,fast,secure,,,decode,2723839,2612693,2612695,2596336,2485190,2485190
+decode,ans,random,65536,full,secure,,,decode,2723839,2612693,2612695,2596336,2485190,2485190
+decode,windows,random,65536,fast,secure,,,decode,4164483,4053337,4020557,4153518,4042372,4009590
+decode,windows,random,65536,full,secure,,,decode,4164483,4053337,4020557,4153518,4042372,4009590
+decode,utf8,random,65536,auto,secure,,,verify_bytes,1068786,957640,957640,1068786,957640,957640
+decode,utf8-compact,random,65536,auto,secure,,,decode_compact,6596480,6485334,6485334,6596420,6485274,6485274
+decode,pair,zero,65536,full,secure,,,decode,2560714,2449568,1208613,2433211,2322065,1081108
+decode,ans,zero,65536,fast,secure,,,decode,2723839,2612693,2612695,2596336,2485190,2485190
+decode,ans,zero,65536,full,secure,,,decode,2723839,2612693,2612695,2596336,2485190,2485190
+decode,windows,zero,65536,fast,secure,,,decode,4164483,4053337,4020557,4153518,4042372,4009590
+decode,windows,zero,65536,full,secure,,,decode,4164483,4053337,4020557,4153518,4042372,4009590
+decode,utf8,zero,65536,auto,secure,,,verify_bytes,1068786,957640,957640,1068786,957640,957640
+decode,utf8-compact,zero,65536,auto,secure,,,verify_bytes,1068786,957640,957640,1068786,957640,957640
+decode,pair,text,65536,fast,secure,,,decode,2560714,2449568,2224326,2433211,2322065,2096821
+decode,pair,text,65536,full,secure,,,decode,2560714,2449568,2224326,2433211,2322065,2096821
+decode,ans,text,65536,fast,secure,,,decode,2723839,2612693,2612695,2596336,2485190,2485190
+decode,windows,text,65536,fast,secure,,,decode,4164483,4053337,4020557,4153518,4042372,4009590
+decode,windows,text,65536,full,secure,,,decode,4164483,4053337,4020557,4153518,4042372,4009590
+decode,utf8,text,65536,auto,secure,,,verify_bytes,1068786,957640,957640,1068786,957640,957640
+decode,utf8-compact,text,65536,auto,secure,,,verify_bytes,1068786,957640,957640,1068786,957640,957640
+decode,ans,random,1048576,fast,secure,,,decode,39930691,39826265,39826267,39803188,39698762,39698762
+decode,ans,random,1048576,full,secure,,,decode,39930691,39826265,39826267,39803188,39698762,39698762
+decode,windows,random,1048576,fast,secure,,,decode,64714291,64609865,64085565,64703326,64598900,64074598
+decode,windows,random,1048576,full,secure,,,decode,64714291,64609865,64085565,64703326,64598900,64074598
+decode,utf8,random,1048576,auto,secure,,,verify_bytes,15373954,15269528,15269528,15373954,15269528,15269528
+decode,pair,zero,1048576,fast,secure,,,decode,37325402,37220976,17363701,37197899,37093473,17236196
+decode,pair,zero,1048576,full,secure,,,decode,37325402,37220976,17363701,37197899,37093473,17236196
+decode,ans,zero,1048576,fast,secure,,,decode,39930691,39826265,39826267,39803188,39698762,39698762
+decode,ans,zero,1048576,full,secure,,,decode,39930691,39826265,39826267,39803188,39698762,39698762
+decode,windows,zero,1048576,fast,secure,,,decode,64714291,64609865,64085565,64703326,64598900,64074598
+decode,windows,zero,1048576,full,secure,,,decode,64714291,64609865,64085565,64703326,64598900,64074598
+decode,utf8,zero,1048576,auto,secure,,,verify_bytes,15373954,15269528,15269528,15373954,15269528,15269528
+decode,utf8-compact,zero,1048576,auto,secure,,,verify_bytes,15373954,15269528,15269528,15373954,15269528,15269528
+decode,pair,text,1048576,fast,secure,,,decode,38374134,38269708,34665163,38246631,38142205,34537658
+decode,pair,text,1048576,full,secure,,,decode,38374134,38269708,34665163,38246631,38142205,34537658
+decode,ans,text,1048576,fast,secure,,,decode,39930691,39826265,39826267,39803188,39698762,39698762
+decode,ans,text,1048576,full,secure,,,decode,39930691,39826265,39826267,39803188,39698762,39698762
+decode,windows,text,1048576,fast,secure,,,decode,64714291,64609865,64085565,64703326,64598900,64074598
+decode,windows,text,1048576,full,secure,,,decode,64714291,64609865,64085565,64703326,64598900,64074598
+decode,utf8-compact,text,1048576,auto,secure,,,verify_bytes,15373954,15269528,15269528,15373954,15269528,15269528
+decoder-options,pair,integration fixture,4096,,none,false,false,decode,209632,209632,193037,82136,82136,65539
+decoder-options,pair,integration fixture,4096,,none,false,true,decode,598844,598844,580189,86261,86261,67604
+decoder-options,pair,integration fixture,4096,,none,true,false,decode,216903,216903,202856,89407,89407,75358
+decoder-options,pair,integration fixture,4096,,none,true,true,decode,597886,597886,585886,85303,85303,73301
+decoder-options,pair,integration fixture,4096,,fast,false,false,decode,233087,233087,216426,105591,105591,88928
+decoder-options,pair,integration fixture,4096,,fast,false,true,decode,622300,622300,603580,109717,109717,90995
+decoder-options,pair,integration fixture,4096,,fast,true,false,decode,240345,240345,226250,112849,112849,98752
+decoder-options,pair,integration fixture,4096,,fast,true,true,decode,621324,621324,609284,108741,108741,96699
+decoder-options,pair,integration fixture,4096,,secure,false,false,decode,384491,272925,256201,256995,145429,128703
+decoder-options,pair,integration fixture,4096,,secure,false,true,decode,773735,662169,643369,261152,149586,130784
+decoder-options,pair,integration fixture,4096,,secure,true,false,decode,391807,280241,266084,264311,152745,138586
+decoder-options,pair,integration fixture,4096,,secure,true,true,decode,772758,661192,649098,260175,148609,136513
+decoder-options,ans,integration fixture,4096,,none,false,false,decode,215167,215167,215169,87671,87671,87671
+decoder-options,ans,integration fixture,4096,,none,false,true,decode,215167,215167,215169,87671,87671,87671
+decoder-options,ans,integration fixture,4096,,none,true,false,decode,223506,223506,223508,96010,96010,96010
+decoder-options,ans,integration fixture,4096,,none,true,true,decode,223506,223506,223508,96010,96010,96010
+decoder-options,ans,integration fixture,4096,,fast,false,false,decode,238717,238717,238719,111221,111221,111221
+decoder-options,ans,integration fixture,4096,,fast,false,true,decode,238717,238717,238719,111221,111221,111221
+decoder-options,ans,integration fixture,4096,,fast,true,false,decode,247060,247060,247062,119564,119564,119564
+decoder-options,ans,integration fixture,4096,,fast,true,true,decode,247060,247060,247062,119564,119564,119564
+decoder-options,ans,integration fixture,4096,,secure,false,false,decode,390060,278494,278496,262564,150998,150998
+decoder-options,ans,integration fixture,4096,,secure,false,true,decode,390060,278494,278496,262564,150998,150998
+decoder-options,ans,integration fixture,4096,,secure,true,false,decode,398457,286891,286893,270961,159395,159395
+decoder-options,ans,integration fixture,4096,,secure,true,true,decode,398457,286891,286893,270961,159395,159395
+decoder-options,windows,integration fixture,4096,,none,false,false,decode,185743,185743,185747,174785,174785,174787
+decoder-options,windows,integration fixture,4096,,none,false,true,decode,185743,185743,185747,174785,174785,174787
+decoder-options,windows,integration fixture,4096,,none,true,false,decode,204402,204402,202358,193444,193444,191398
+decoder-options,windows,integration fixture,4096,,none,true,true,decode,204402,204402,202358,193444,193444,191398
+decoder-options,windows,integration fixture,4096,,fast,false,false,decode,209323,209323,209327,198365,198365,198367
+decoder-options,windows,integration fixture,4096,,fast,false,true,decode,209323,209323,209327,198365,198365,198367
+decoder-options,windows,integration fixture,4096,,fast,true,false,decode,227994,227994,225948,217036,217036,214988
+decoder-options,windows,integration fixture,4096,,fast,true,true,decode,227994,227994,225948,217036,217036,214988
+decoder-options,windows,integration fixture,4096,,secure,false,false,decode,361316,249750,249754,350358,238792,238794
+decoder-options,windows,integration fixture,4096,,secure,false,true,decode,361316,249750,249754,350358,238792,238794
+decoder-options,windows,integration fixture,4096,,secure,true,false,decode,380113,268547,266487,369155,257589,255527
+decoder-options,windows,integration fixture,4096,,secure,true,true,decode,380113,268547,266487,369155,257589,255527
+decoder-options,utf8,integration fixture,4096,,none,false,false,JS-only,,,,,,
+decoder-options,utf8,integration fixture,4096,,none,false,true,JS-only,,,,,,
+decoder-options,utf8,integration fixture,4096,,none,true,false,JS-only,,,,,,
+decoder-options,utf8,integration fixture,4096,,none,true,true,JS-only,,,,,,
+decoder-options,utf8,integration fixture,4096,,fast,false,false,verify_bytes,23425,23425,23425,23425,23425,23425
+decoder-options,utf8,integration fixture,4096,,fast,false,true,verify_bytes,23425,23425,23425,23425,23425,23425
+decoder-options,utf8,integration fixture,4096,,fast,true,false,verify_bytes,23425,23425,23425,23425,23425,23425
+decoder-options,utf8,integration fixture,4096,,fast,true,true,verify_bytes,23425,23425,23425,23425,23425,23425
+decoder-options,utf8,integration fixture,4096,,secure,false,false,verify_bytes,174743,63177,63177,174743,63177,63177
+decoder-options,utf8,integration fixture,4096,,secure,false,true,verify_bytes,174743,63177,63177,174743,63177,63177
+decoder-options,utf8,integration fixture,4096,,secure,true,false,verify_bytes,174743,63177,63177,174743,63177,63177
+decoder-options,utf8,integration fixture,4096,,secure,true,true,verify_bytes,174743,63177,63177,174743,63177,63177
+decoder-options,utf8-compact,integration fixture,4096,,none,false,false,decode_compact,344776,344776,344776,344723,344723,344723
+decoder-options,utf8-compact,integration fixture,4096,,none,false,true,decode_compact,344776,344776,344776,344723,344723,344723
+decoder-options,utf8-compact,integration fixture,4096,,none,true,false,decode_compact,344814,344814,344814,344761,344761,344761
+decoder-options,utf8-compact,integration fixture,4096,,none,true,true,decode_compact,344814,344814,344814,344761,344761,344761
+decoder-options,utf8-compact,integration fixture,4096,,fast,false,false,decode_compact,368580,368580,368580,368527,368527,368527
+decoder-options,utf8-compact,integration fixture,4096,,fast,false,true,decode_compact,368580,368580,368580,368527,368527,368527
+decoder-options,utf8-compact,integration fixture,4096,,fast,true,false,decode_compact,368618,368618,368618,368565,368565,368565
+decoder-options,utf8-compact,integration fixture,4096,,fast,true,true,decode_compact,368618,368618,368618,368565,368565,368565
+decoder-options,utf8-compact,integration fixture,4096,,secure,false,false,decode_compact,521592,410026,410026,521539,409973,409973
+decoder-options,utf8-compact,integration fixture,4096,,secure,false,true,decode_compact,521592,410026,410026,521539,409973,409973
+decoder-options,utf8-compact,integration fixture,4096,,secure,true,false,decode_compact,521630,410064,410064,521577,410011,410011
+decoder-options,utf8-compact,integration fixture,4096,,secure,true,true,decode_compact,521630,410064,410064,521577,410011,410011

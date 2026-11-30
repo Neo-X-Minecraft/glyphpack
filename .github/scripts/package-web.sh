@@ -88,7 +88,34 @@ const full = await readFile(new URL('web/dist/full.min.mjs', base), 'utf8');
 const [, payload] = full.match(/"(H4sI[A-Za-z0-9+/=]+)"/);
 assert.deepEqual(gunzipSync(Buffer.from(payload, 'base64')), await readFile('generated/wasm/full.wasm'));
 JS
-unzip -p "$out/$name-benchmarks.zip" "$report" | cmp "$report" -
+# Follow the release report's relative links inside the ZIP. Keep the raw
+# measurements, linked methods and harnesses usable after a standalone download.
+python3 - "$out/$name-benchmarks.zip" "$report" <<'PY'
+import posixpath
+import re
+import sys
+from urllib.parse import unquote, urlsplit
+from zipfile import ZipFile
+
+with ZipFile(sys.argv[1]) as archive:
+    files = set(archive.namelist())
+    pending = [sys.argv[2], "benchmarks/results/emulated/README.md"]
+    visited = set()
+    while pending:
+        page = pending.pop()
+        if page in visited:
+            continue
+        visited.add(page)
+        for link in re.findall(r'\]\(([^)\s]+)\)', archive.read(page).decode()):
+            url = urlsplit(link)
+            if url.scheme or url.netloc or not url.path:
+                continue
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(page), unquote(url.path)))
+            if target not in files:
+                raise SystemExit(f"Missing benchmark archive link in {page}: {link}")
+            if target.endswith(".md"):
+                pending.append(target)
+PY
 for module in default.min full.min core.min recommended.min recommended-full.min encoder; do
   cp "dist/$module.mjs" "$out/"
 done

@@ -32,7 +32,10 @@ for (const packing of ['pair', 'ans', 'windows', 'utf8', 'utf8-compact']) {
         mode, verifyFormat, memoryHeavy, text, bytes: input.length, expected: sha(input) });
   }
 }
-for (const size of [0, 1024, 65536]) for (const packing of ['pair', 'utf8', 'utf8-compact']) {
+const smallSizes = process.env.REFINE_SMALL_SIZES?.split(',').map(Number) ?? [0, 1024, 65536];
+if (smallSizes.some(n => !Number.isSafeInteger(n) || n < 0 || n > input.length))
+  throw Error('Small sizes must fit the input fixture');
+for (const size of smallSizes) for (const packing of ['pair', 'utf8', 'utf8-compact']) {
   const bytes = input.subarray(0, size);
   cases.push({ name: packing + '-small-' + size, packing, mode: 'secure', verifyFormat: true,
     memoryHeavy: false, text: encode(bytes, packing, 'secure'), bytes: size, expected: sha(bytes) });
@@ -66,7 +69,9 @@ const median = values => [...values].sort((a, b) => a - b)[values.length >> 1];
           const modules = await Promise.all(sources.map(s => import(s.url)));
           modules.forEach(m => m.warmup(['pair', 'ans', 'windows', 'utf8', 'utf8-compact']));
           // Warm and measure each source in alternating order to avoid call-site tiering bias.
-          const rows = jobs.flatMap(c => modules.map((_, variant) => ({ ...c, variant, samples: [] })));
+          const rows = jobs.flatMap(c => modules.map((_, variant) => ({ ...c, variant,
+            batch: c.bytes > 65536 ? 2 : Math.min(1024, Math.floor(4194304 / Math.max(1, c.bytes))),
+            samples: [] })));
           let sink = 0;
           const call = job => {
             let out;
@@ -80,11 +85,11 @@ const median = values => [...values].sort((a, b) => a - b)[values.length >> 1];
             const out = call(job), digest = Array.from(new Uint8Array(
               await crypto.subtle.digest('SHA-256', out)), b => b.toString(16).padStart(2, '0')).join('');
             if (out.length !== job.bytes || digest !== job.expected) throw Error('Output mismatch: ' + job.name);
-            for (let i = 0; i < (job.bytes <= 1024 ? 1024 : 6); i++) call(job);
+            for (let i = 0; i < Math.max(6, job.batch); i++) call(job);
           }
           for (let round = 0; round < rounds; round++) for (let i = 0; i < rows.length; i++) {
             const job = rows[(i + round * 7 + run * 3) % rows.length];
-            const batch = job.bytes <= 1024 ? 128 : 2, start = performance.now();
+            const batch = job.batch, start = performance.now();
             for (let j = 0; j < batch; j++) call(job);
             job.samples.push((performance.now() - start) / batch);
           }
@@ -105,7 +110,7 @@ const median = values => [...values].sort((a, b) => a - b)[values.length >> 1];
     sources: sources.map(({ url, ...s }) => s), inputSha256: sha(input),
     browser: require('./chromium.json').version, architecture: process.arch,
     cpu: os.cpus()[0]?.model, kernel: os.release(), runs, rounds,
-    scope: 'Resident string to owned bytes; all requested checks, staging and copying included. Encoding, imports, warm-up and SHA-256 excluded. Alternating sources; separate contexts per input size; independent browser processes. Small calls warm up 1024 times, large calls six times.',
+    scope: 'Resident string to owned bytes; all requested checks, staging and copying included. Encoding, imports, warm-up and SHA-256 excluded. Alternating sources, separate contexts per input size and independent browser processes. Each row records calls per batch. Warm-up uses at least six calls and one full batch per case.',
     records, summary }, null, 2) + '\n');
   fs.writeFileSync(path.join(dir, 'summary.csv'), 'case,before_ms,after_ms,change_percent\n' + summary.map(r =>
     [r.case, r.before.toFixed(6), r.after.toFixed(6), ((r.after / r.before - 1) * 100).toFixed(2)].join(',')).join('\n') + '\n');

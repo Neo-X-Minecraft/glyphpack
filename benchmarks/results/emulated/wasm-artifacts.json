@@ -1,0 +1,101 @@
+{
+  "wasmtime": "38.0.0",
+  "target": "pulley64-unknown-unknown-elf",
+  "affinity": [
+    6
+  ],
+  "opt_level": "speed",
+  "release_commit": "b4fc69486017ee92590f5461cf1f6fe9557da3e5",
+  "order": [
+    "v1.0.1",
+    "candidate"
+  ],
+  "module_fingerprints": {
+    "v1.0.1/encoder.mjs": {
+      "wrapper_size": 37132,
+      "wrapper_sha256": "7fccf64fb535b75df5dc3675d1e6e1f453c44f42f1506b4a60e4fc2c74af609d",
+      "wasm_size": 65014,
+      "wasm_sha256": "62e2114d635946dbf2ee99c81fccce23c99ef485d77a97c01a929c55c5e4f966",
+      "pulley_image_size": 336720,
+      "pulley_image_sha256": "5fd877831454bebdf8fc11c560b95cf622d66bdf00b3368358f1988509616428",
+      "image_target": "pulley64-unknown-unknown-elf",
+      "exports": [
+        "memory",
+        "encode",
+        "error_len",
+        "error_ptr",
+        "input_ptr",
+        "output_len",
+        "output_ptr"
+      ]
+    },
+    "v1.0.1/lib/full.min.mjs": {
+      "wrapper_size": 21390,
+      "wrapper_sha256": "56b803d9fba2424be5e3b363d80692184996eac9395ee02ffcedbf2fd2a2f194",
+      "wasm_size": 31045,
+      "wasm_sha256": "0486cad627a04570745d5c6699fddac76073714b00369bccd9922848b823989c",
+      "pulley_image_size": 199896,
+      "pulley_image_sha256": "381795409d05a311e35835ca2d5d9a667226c6b2d074300053d10454a3f3e24d",
+      "image_target": "pulley64-unknown-unknown-elf",
+      "exports": [
+        "memory",
+        "decode",
+        "decode_compact",
+        "input_ptr",
+        "output_ptr",
+        "payload_len",
+        "stored_len",
+        "verify_bytes",
+        "warmup"
+      ]
+    },
+    "candidate/encoder.mjs": {
+      "wrapper_size": 45124,
+      "wrapper_sha256": "40ea5355aae2d0882aa86a11fd618ac2081f83ff58fd9052a99d9cbd87a505c0",
+      "wasm_size": 80584,
+      "wasm_sha256": "fb7617f37cfe4dce031a63c709d4d52c9b80f105ebe4160430227ff451101300",
+      "pulley_image_size": 402800,
+      "pulley_image_sha256": "8d59e17b0e8e3f41588dfa3bc312310f7fd9a1f3bc327c5754195f89baf24c94",
+      "image_target": "pulley64-unknown-unknown-elf",
+      "exports": [
+        "memory",
+        "encode",
+        "error_len",
+        "error_ptr",
+        "input_ptr",
+        "output_len",
+        "output_ptr"
+      ]
+    },
+    "candidate/lib/full.min.mjs": {
+      "wrapper_size": 21358,
+      "wrapper_sha256": "050872402c05aa731f7b27afca91c320b2fdd67791e1ee2133ee7d9cfe22552b",
+      "wasm_size": 31086,
+      "wasm_sha256": "1234fbae745d72b031ee91e71e70ff5b7af501896d644c5c766013abf7629610",
+      "pulley_image_size": 199896,
+      "pulley_image_sha256": "179f3d80a488a804d22bfc91f9c119922582142ca78f9365b5e69173535e1f0c",
+      "image_target": "pulley64-unknown-unknown-elf",
+      "exports": [
+        "memory",
+        "decode",
+        "decode_compact",
+        "input_ptr",
+        "output_ptr",
+        "payload_len",
+        "stored_len",
+        "verify_bytes",
+        "warmup"
+      ]
+    }
+  },
+  "constant_control_fuel": 2,
+  "calls_per_fresh_instance": [
+    "first",
+    "warm-1",
+    "warm-2"
+  ],
+  "memory_copy_control_fuel": {
+    "0_bytes": 5,
+    "65536_bytes": 5
+  }
+}

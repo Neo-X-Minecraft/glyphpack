@@ -1,0 +1,11 @@
+codec,pattern,bytes,effort,verify_data,v1_0_1_ms,v1_1_0_ms,median_process_speedup,min_process_speedup,max_process_speedup,processes,v1_1_0_faster_processes
+pair,random,4096,full,secure,1.221875,0.665625,1.835681,1.553360,2.243902,5,5
+ans,random,4096,full,secure,1.156250,0.509375,2.162011,2.049296,2.662577,5,5
+windows,random,4096,full,secure,0.890625,0.415625,2.113333,1.984772,2.172619,5,5
+utf8,random,4096,full,secure,13.175000,1.800000,6.393617,5.691177,8.444444,5,5
+utf8-compact,random,4096,full,secure,13.125000,1.800000,6.420454,5.685714,7.932432,5,5
+pair,text,65536,full,secure,1.075000,1.125000,1.031802,0.919786,1.179894,5,3
+ans,text,65536,full,secure,1.275000,1.287500,0.989362,0.912621,0.995122,5,0
+windows,text,65536,full,secure,1.750000,1.600000,1.093750,1.068182,1.172012,5,5
+utf8,text,65536,full,secure,7.050000,1.600000,4.406250,4.212500,4.707317,5,5
+utf8-compact,text,65536,full,secure,8.650000,2.625000,3.294118,3.246575,3.326923,5,5

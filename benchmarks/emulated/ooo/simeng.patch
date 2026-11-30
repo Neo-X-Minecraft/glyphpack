@@ -1,0 +1,187 @@
+--- a/src/include/simeng/Register.hh
++++ b/src/include/simeng/Register.hh
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <cstdint>
+ #include <iostream>
+ 
+ namespace simeng {
+--- a/src/lib/models/outoforder/Core.cc
++++ b/src/lib/models/outoforder/Core.cc
+@@ -5,6 +5,14 @@
+ #include <ios>
+ #include <sstream>
+ #include <string>
++
++uint64_t gp_model_tick = 0;
++const simeng::models::outoforder::Core* gp_core = nullptr;
++void gp_counters() {
++  const auto stats = gp_core->getStats();
++  std::cout << "GP_EVENTS " << stats.at("branch.mispredict") << " "
++            << stats.at("lsq.loadViolations") << " " << stats.at("flushes") << std::endl;
++}
+ 
+ namespace simeng {
+ namespace models {
+@@ -102,6 +110,8 @@
+ 
+ void Core::tick() {
+   ticks_++;
++  gp_model_tick = ticks_;
++  gp_core = this;
+ 
+   if (hasHalted_) return;
+ 
+--- a/src/lib/pipeline/ReorderBuffer.cc
++++ b/src/lib/pipeline/ReorderBuffer.cc
+@@ -3,6 +3,9 @@
+ #include <algorithm>
+ #include <cassert>
+ #include <iostream>
++
++extern uint64_t gp_model_tick;
++extern void gp_counters();
+ 
+ namespace simeng {
+ namespace pipeline {
+@@ -82,7 +85,15 @@
+       break;
+     }
+ 
+-    if (uop->isLastMicroOp()) instructionsCommitted_++;
++    if (uop->isLastMicroOp()) {
++      instructionsCommitted_++;
++      const auto pc = uop->getInstructionAddress();
++      if (pc == 0x18000 || pc == 0x18008) {
++        std::cout << "GP_MARK " << pc << " " << gp_model_tick << " "
++                  << instructionsCommitted_ << std::endl;
++        gp_counters();
++      }
++    }
+ 
+     if (uop->exceptionEncountered()) {
+       raiseException_(uop);
+--- a/src/lib/arch/aarch64/InstructionMetadata.cc
++++ b/src/lib/arch/aarch64/InstructionMetadata.cc
+@@ -2269,6 +2269,7 @@
+       }
+       return aliasNYI();
+     case ARM64_INS_MUL:
++      if (opcode == Opcode::AArch64_MULv4i32) return;
+       if (opcode == Opcode::AArch64_MADDXrrr ||
+           opcode == Opcode::AArch64_MADDWrrr) {
+         operandCount = 4;
+@@ -2385,6 +2386,13 @@
+       }
+       return aliasNYI();
+     case ARM64_INS_ROR:
++      if (opcode == Opcode::AArch64_EXTRWrri || opcode == Opcode::AArch64_EXTRXrri) {
++        // ROR Rd,Rn,#shift is EXTR Rd,Rn,Rn,#shift.
++        operandCount = 4;
++        operands[3] = operands[2];
++        operands[2] = operands[1];
++        return;
++      }
+       if (opcode == Opcode::AArch64_RORVWr ||
+           opcode == Opcode::AArch64_RORVXr) {
+         // ror wd, wn, wm; alias for : rorv wd, wn, wm
+--- a/src/lib/arch/aarch64/Instruction_address.cc
++++ b/src/lib/arch/aarch64/Instruction_address.cc
+@@ -459,6 +459,7 @@
+         setMemoryAddresses({{sourceValues_[0].get<uint64_t>(), 8}});
+         break;
+       }
++      case Opcode::AArch64_LDRSBWpost:
+       case Opcode::AArch64_LDRBBpost: {  // ldrb wt, [xn], #imm
+         setMemoryAddresses({{sourceValues_[0].get<uint64_t>(), 1}});
+         break;
+--- a/src/lib/arch/aarch64/Instruction_execute.cc
++++ b/src/lib/arch/aarch64/Instruction_execute.cc
+@@ -2064,6 +2064,11 @@
+         results_[0] = vecFmulIndexed_vecs<double, 2>(sourceValues_, metadata_);
+         break;
+       }
++      case Opcode::AArch64_MULv4i32: {
++        results_[0] = vecLogicOp_3vecs<uint32_t, 4>(
++            sourceValues_, [](uint32_t x, uint32_t y) { return x * y; });
++        break;
++      }
+       case Opcode::AArch64_FMULv4f32: {  // fmul vd.4s, vn.4s, vm.4s
+         results_[0] = vecLogicOp_3vecs<float, 4>(
+             sourceValues_, [](float x, float y) -> float { return x * y; });
+@@ -3373,6 +3378,12 @@
+         // LOAD
+         results_[0] = memoryData_[0].zeroExtend(4, 8);
+         results_[1] = memoryData_[1].zeroExtend(4, 8);
++        break;
++      }
++      case Opcode::AArch64_LDRSBWpost: {
++        results_[0] = RegisterValue(static_cast<int32_t>(memoryData_[0].get<int8_t>()))
++                        .zeroExtend(4, 8);
++        results_[1] = sourceValues_[0].get<uint64_t>() + metadata_.operands[2].imm;
+         break;
+       }
+       case Opcode::AArch64_LDRBBpost: {  // ldrb wt, [xn], #imm
+@@ -3752,6 +3763,10 @@
+         results_[0] = {static_cast<uint64_t>(metadata_.operands[1].imm), 256};
+         break;
+       }
++      case Opcode::AArch64_MOVIv8i16: {
++        results_[0] = vecMoviShift_imm<uint16_t, 8>(metadata_, false);
++        break;
++      }
+       case Opcode::AArch64_MOVIv16b_ns: {  // movi vd.16b, #imm
+         results_[0] = vecMovi_imm<uint8_t, 16>(metadata_);
+         break;
+@@ -4054,6 +4069,11 @@
+       case Opcode::AArch64_RET: {  // ret {xr}
+         branchTaken_ = true;
+         branchAddress_ = sourceValues_[0].get<uint64_t>();
++        break;
++      }
++      case Opcode::AArch64_REV16Wr: {
++        const uint32_t n = sourceValues_[0].get<uint32_t>();
++        results_[0] = {((n & 0x00ff00ffu) << 8) | ((n & 0xff00ff00u) >> 8), 8};
+         break;
+       }
+       case Opcode::AArch64_REV16v16i8: {  // rev16 Vd.16b, Vn.16b
+@@ -5579,6 +5599,14 @@
+             sveUqdec<uint64_t, 32u>(sourceValues_, metadata_, VL_bits);
+         break;
+       }
++      case Opcode::AArch64_USHLv4i32: {
++        results_[0] = gpUshl<uint32_t, 4>(sourceValues_);
++        break;
++      }
++      case Opcode::AArch64_USHLv2i64: {
++        results_[0] = gpUshl<uint64_t, 2>(sourceValues_);
++        break;
++      }
+       case Opcode::AArch64_USHLLv16i8_shift: {  // ushll2 vd.8h, vn.16b, #imm
+         results_[0] = vecShllShift_vecImm<uint16_t, uint8_t, 8>(
+             sourceValues_, metadata_, true);
+--- a/src/include/simeng/arch/aarch64/helpers/neon.hh
++++ b/src/include/simeng/arch/aarch64/helpers/neon.hh
+@@ -622,6 +622,22 @@
+   T out = n[0];
+   for (int i = 1; i < I; i++) {
+     out = isFP ? std::fmin(n[i], out) : std::min(n[i], out);
++  }
++  return {out, 256};
++}
++
++/** Unsigned variable shift. Arm reads the low signed byte of each shift. */
++template <typename T, size_t lanes>
++RegisterValue gpUshl(srcValContainer& values) {
++  const auto data = values[0].getAsVector<T>();
++  const auto shifts = values[1].getAsVector<T>();
++  T out[lanes] = {};
++  constexpr int bits = sizeof(T) * 8;
++  for (size_t i = 0; i < lanes; i++) {
++    int shift = static_cast<int>(shifts[i] & 255);
++    if (shift >= 128) shift -= 256;
++    if (shift >= bits || shift <= -bits) continue;
++    out[i] = shift < 0 ? data[i] >> -shift : data[i] << shift;
+   }
+   return {out, 256};
+ }

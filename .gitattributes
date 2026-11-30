@@ -11,3 +11,6 @@ tests/fixtures/blake3-vectors.json -text
 benchmarks/results/encoding-decode-benchmark.csv -diff -whitespace
 benchmarks/vendor/encoding-bench/** -whitespace
 tests/vendor/hashes/** -whitespace
+
+# Unified diffs use a leading space on empty context lines.
+benchmarks/emulated/ooo/simeng.patch -whitespace

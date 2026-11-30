@@ -1,0 +1,17 @@
+comparison,codec,pattern,bytes,verify_data,first_ms,second_ms,median_process_ratio,min_process_ratio,max_process_ratio,processes
+start_vs_final,utf8,workbench-source,23852,secure,3.51249999,3.30000001,1.03438,0.93103,1.06439,5
+start_vs_final,utf8,compressed-license,41888,secure,4.67500001,4.33125000,1.05352,0.94407,1.08225,5
+start_vs_final,utf8,random,65536,secure,6.32499999,5.86249998,1.10000,1.02720,1.19485,5
+start_vs_final,utf8,zero,65536,secure,1.80625001,1.56875000,1.14880,0.99682,1.16768,5
+start_vs_final,utf8,text,65536,secure,2.14687501,1.88437500,1.12898,1.04167,1.19071,5
+start_vs_final,utf8,random,1048576,secure,72.30000007,66.10000002,1.09380,1.06309,1.11576,5
+start_vs_final,utf8,zero,1048576,secure,16.95000005,15.15000004,1.24176,1.06349,1.32838,5
+start_vs_final,utf8,text,1048576,secure,22.55000007,20.10000002,1.18093,1.09453,1.26150,5
+final_vs_final,utf8,workbench-source,23852,secure,4.22500002,4.75000000,0.96853,0.82843,1.02000,5
+final_vs_final,utf8,compressed-license,41888,secure,5.64999998,5.66249999,1.01919,0.99779,1.18858,5
+final_vs_final,utf8,random,65536,secure,6.75000003,7.06250000,0.98077,0.92798,1.00426,5
+final_vs_final,utf8,zero,65536,secure,1.82500002,1.88750000,0.99348,0.96275,1.12464,5
+final_vs_final,utf8,text,65536,secure,2.36874999,2.31874999,1.02156,1.00405,1.04085,5
+final_vs_final,utf8,random,1048576,secure,70.25000012,70.99999988,0.99672,0.98944,1.01753,5
+final_vs_final,utf8,zero,1048576,secure,15.92499995,14.59999990,1.03636,0.96733,1.49315,5
+final_vs_final,utf8,text,1048576,secure,17.74999988,17.95000005,1.01661,0.94986,1.07115,5
