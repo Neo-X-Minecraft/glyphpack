@@ -1,9 +1,20 @@
 //! Tagged pair/ANS/Windows encoding and adaptive XOR selection. No HTML or compression.
-use crate::hash::{blake3, xxhash32};
+use crate::hash::{blake3_for_encoding, xxhash32};
 pub use crate::packing::Packing;
 use std::sync::OnceLock;
 #[path = "encoder/ans.rs"]
 mod ans;
+#[path = "encoder/repeated.rs"]
+mod repeated;
+use repeated::{repeated_prefix, skipped_groups, ScoringInput};
+
+#[cfg(any(
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128"),
+    test
+))]
+#[path = "encoder/mask_scores.rs"]
+mod mask_scores;
 
 #[cfg(not(target_family = "wasm"))]
 #[path = "encoder/parallel.rs"]
@@ -119,7 +130,7 @@ impl<'a> Input<'a> {
 /// Count body pairs without allocating translated copies. Appending an input
 /// word needs at most 63 bits; draining leaves at most 31 pending bits.
 pub fn count_pairs(data: &[u8], mask: u8) -> usize {
-    count_pairs_in(&Input::new(data, &[]), mask)
+    ScoringInput::new(&Input::new(data, &[])).count(mask)
 }
 
 fn count_pairs_in(input: &Input<'_>, mask: u8) -> usize {
@@ -253,15 +264,31 @@ const MASKS: [u8; 255] = {
 // keys is equivalent to the former stable sort of all 255 scores, without heap
 // allocation or a full O(n log n) sort.
 #[inline(never)]
-fn shortlist(input: &Input<'_>) -> [u8; 8] {
+fn shortlist(input: &ScoringInput<'_>) -> [u8; 8] {
     let mut ranked = [(0usize, 0u8); 255];
+    #[cfg(any(
+        target_arch = "aarch64",
+        all(target_arch = "wasm32", target_feature = "simd128")
+    ))]
+    if input.body.len >= 2048 {
+        let counts = input.all();
+        for (index, &mask) in MASKS.iter().enumerate() {
+            ranked[index] = (counts[usize::from(mask)], index as u8);
+        }
+        return finish_shortlist(&mut ranked);
+    }
+    rank_individually(input, &mut ranked);
+    finish_shortlist(&mut ranked)
+}
+
+fn rank_individually(input: &ScoringInput<'_>, ranked: &mut [(usize, u8); 255]) {
     for (batch, masks) in MASKS.chunks(4).enumerate() {
         let counts = if let Ok(group) = <[u8; 4]>::try_from(masks) {
-            score_four(input, group)
+            input.four(group)
         } else {
             let mut counts = [0; 4];
             for (i, &mask) in masks.iter().enumerate() {
-                counts[i] = count_pairs_in(input, mask);
+                counts[i] = input.count(mask);
             }
             counts
         };
@@ -270,6 +297,9 @@ fn shortlist(input: &Input<'_>) -> [u8; 8] {
             ranked[index] = (count, index as u8);
         }
     }
+}
+
+fn finish_shortlist(ranked: &mut [(usize, u8); 255]) -> [u8; 8] {
     ranked.select_nth_unstable(8);
     ranked[..8].sort_unstable();
     std::array::from_fn(|i| MASKS[ranked[i].1 as usize])
@@ -291,7 +321,8 @@ fn consider(best: &mut MaskSelection, mask: u8, count: usize, minimum: usize) ->
 }
 
 fn choose_mask_in(input: &Input<'_>, effort: Effort) -> MaskSelection {
-    let baseline = count_pairs_in(input, 0);
+    let scores = ScoringInput::new(input);
+    let baseline = scores.count(0);
     let mut best = MaskSelection {
         mask: 0,
         pairs: baseline,
@@ -305,7 +336,7 @@ fn choose_mask_in(input: &Input<'_>, effort: Effort) -> MaskSelection {
     let sampled = effort == Effort::Fast && input.len > 32768;
     let selected;
     let masks: &[u8] = if sampled {
-        selected = shortlist(&input.sample());
+        selected = shortlist(&ScoringInput::new(&input.sample()));
         &selected
     } else {
         &MASKS
@@ -314,28 +345,67 @@ fn choose_mask_in(input: &Input<'_>, effort: Effort) -> MaskSelection {
     // shortlist already ranks the strongest candidate first.
     let early = if sampled { 1 } else { PRIORITY.len() }.min(masks.len());
     for &mask in &masks[..early] {
-        if consider(&mut best, mask, count_pairs_in(input, mask), minimum) {
+        if consider(&mut best, mask, scores.count(mask), minimum) {
             return best;
         }
     }
+    #[cfg(any(
+        target_arch = "aarch64",
+        all(target_arch = "wasm32", target_feature = "simd128")
+    ))]
+    // The direct AArch64 minimum test also pays off on short inputs.
+    // Keep cheap scalar checks when repeated-word skipping shrank a large input.
+    if !sampled
+        && ((cfg!(target_arch = "aarch64") && scores.words == 0) || scores.body.len >= 2048)
+        && input.len % 4 == 0
+        && best.pairs == minimum + 1
+    {
+        // With only one pair to gain, test every mask for the exact minimum.
+        // Walk the original candidate order to preserve ties and public counts.
+        let eligible = mask_scores::all_wide(input);
+        for &mask in &masks[early..] {
+            let wide = eligible[usize::from(mask / 64)] & (1 << (mask % 64)) != 0;
+            if consider(&mut best, mask, minimum + usize::from(!wide), minimum) {
+                break;
+            }
+        }
+        return best;
+    }
     #[cfg(not(target_family = "wasm"))]
     if !sampled {
-        if let Some(counts) = parallel::scores(input, &masks[early..], best.pairs) {
+        if let Some(counts) =
+            parallel::scores(&scores.body, &masks[early..], best.pairs - scores.words)
+        {
             for (&mask, count) in masks[early..].iter().zip(counts) {
-                if consider(&mut best, mask, count, minimum) {
+                if consider(&mut best, mask, count + scores.skipped(mask), minimum) {
                     return best;
                 }
             }
             return best;
         }
     }
+    #[cfg(any(
+        target_arch = "aarch64",
+        all(target_arch = "wasm32", target_feature = "simd128")
+    ))]
+    // Near the minimum, a later mask can finish the search early. Score all
+    // masks together only when the remaining full search is likely to pay off.
+    if !sampled && scores.body.len >= 2048 && best.pairs - minimum >= scores.body.len / 2048 {
+        let counts = scores.all();
+        for &mask in &masks[early..] {
+            if consider(&mut best, mask, counts[usize::from(mask)], minimum) {
+                break;
+            }
+        }
+        return best;
+    }
     for chunk in masks[early..].chunks(4) {
         let counts = if let Ok(group) = <[u8; 4]>::try_from(chunk) {
-            score_four(input, group)
+            scores.four(group)
         } else {
             let mut counts = [0; 4];
             for (i, &mask) in chunk.iter().enumerate() {
-                counts[i] = count_pairs_in(input, mask);
+                counts[i] = scores.count(mask);
             }
             counts
         };
@@ -350,12 +420,37 @@ fn choose_mask_in(input: &Input<'_>, effort: Effort) -> MaskSelection {
     best
 }
 
+// The caller reserves enough capacity for the packet. Copy the already
+// written pairs in doubling blocks, including a final partial block.
+fn extend_repeated<T: Copy>(out: &mut Vec<T>, pair: &[T], count: usize) {
+    if count == 0 {
+        return;
+    }
+    let start = out.len();
+    out.extend_from_slice(pair);
+    let mut copies = 1;
+    while copies < count {
+        let block = copies.min(count - copies);
+        out.extend_from_within(start..start + block * pair.len());
+        copies += block;
+    }
+}
+
 // Output backends are monomorphized, so the packing loop contains no runtime
 // format dispatcher. Byte output writes a whole symbol pair with one LE store;
 // UTF-8 text and u16 callers never build an intermediate representation.
 trait Output {
     fn reset(&mut self, units: usize);
     fn unit(&mut self, unit: u16);
+    fn two_pairs(&mut self, values: [u16; 4]) {
+        self.pair(values[0], values[1]);
+        self.pair(values[2], values[3]);
+    }
+    fn repeat_pair(&mut self, low: u16, high: u16, count: usize) {
+        for _ in 0..count {
+            self.pair(low, high);
+        }
+    }
     fn pair(&mut self, low: u16, high: u16) {
         self.unit(low);
         self.unit(high);
@@ -363,9 +458,15 @@ trait Output {
 }
 struct Units<'a>(&'a mut Vec<u16>);
 impl Output for Units<'_> {
+    fn two_pairs(&mut self, values: [u16; 4]) {
+        self.0.extend_from_slice(&values);
+    }
     fn reset(&mut self, n: usize) {
         self.0.clear();
         self.0.reserve(n);
+    }
+    fn repeat_pair(&mut self, low: u16, high: u16, count: usize) {
+        extend_repeated(self.0, &[low, high], count);
     }
     fn unit(&mut self, c: u16) {
         self.0.push(c);
@@ -379,6 +480,10 @@ impl Output for LittleEndian<'_> {
     fn reset(&mut self, n: usize) {
         self.0.clear();
         self.0.reserve(n * 2);
+    }
+    fn repeat_pair(&mut self, low: u16, high: u16, count: usize) {
+        let pair = u32::from(low) | (u32::from(high) << 16);
+        extend_repeated(self.0, &pair.to_le_bytes(), count);
     }
     fn unit(&mut self, c: u16) {
         self.0.extend_from_slice(&c.to_le_bytes());
@@ -399,60 +504,88 @@ impl Output for Text<'_> {
     }
 }
 
-fn utf8_text(data: &[u8], options: &EncodeOptions) -> Result<String, String> {
-    let trailer = match options.integrity {
-        Integrity::None => Vec::new(),
-        Integrity::Fast => xxhash32(data).to_le_bytes().to_vec(),
-        Integrity::Secure => blake3(data).to_vec(),
-    };
-    let size = data
-        .len()
-        .checked_add(trailer.len())
-        .ok_or("Payload too large")?;
-    if size > 0x40000000 {
-        return Err("Payload too large".into());
-    }
-    let stored = if trailer.is_empty() {
-        std::borrow::Cow::Borrowed(data)
+fn utf8_stored_len(len: usize, integrity: Integrity) -> Result<usize, String> {
+    len.checked_add([0, 4, 32][integrity.kind() as usize])
+        .filter(|&size| size <= 0x40000000)
+        .ok_or_else(|| "Payload too large".into())
+}
+
+fn write_utf8_text(data: &[u8], options: &EncodeOptions, size: usize, out: &mut String) {
+    use crate::utf8_raw;
+    let mut joined;
+    let stored = if size == data.len() {
+        data
     } else {
-        let mut v = Vec::with_capacity(size);
-        v.extend_from_slice(data);
-        v.extend_from_slice(&trailer);
-        std::borrow::Cow::Owned(v)
-    };
-    let mut text = if options.packing == Packing::Utf8Compact {
-        let dense = crate::utf8_compact::encode(&stored, options.mask)?;
-        let fast = crate::utf8_raw::encode(
-            &stored,
-            options
-                .mask
-                .unwrap_or_else(|| crate::utf8_raw::select_mask(&stored)),
-        )?;
-        let fast = crate::utf8_compact::protect(&fast);
-        if fast.len() < dense.len() {
-            fast
-        } else {
-            dense
+        joined = Vec::with_capacity(size);
+        joined.extend_from_slice(data);
+        match options.integrity {
+            Integrity::Fast => joined.extend_from_slice(&xxhash32(data).to_le_bytes()),
+            Integrity::Secure => joined.extend_from_slice(&blake3_for_encoding(data)),
+            Integrity::None => unreachable!(),
         }
-    } else {
-        crate::utf8_raw::encode(
-            &stored,
-            options
-                .mask
-                .unwrap_or_else(|| crate::utf8_raw::select_mask(&stored)),
-        )?
+        &joined
     };
-    let prefix = [
+    let (mask, raw_len) = match options.mask {
+        Some(mask) => (mask, None),
+        None => {
+            let (body, mask) = utf8_raw::best_mask(stored);
+            (mask, Some(body + utf8_raw::header_len(size)))
+        }
+    };
+    let envelope = [
         options.packing.tag() as u8,
         b'0' + options.integrity.kind() as u8,
     ];
-    text.insert_str(0, std::str::from_utf8(&prefix).unwrap());
-    Ok(text)
+    let prefix = std::str::from_utf8(&envelope).unwrap();
+    out.clear();
+    if options.packing == Packing::Utf8Compact {
+        // Either candidate can grow beyond the final packet, even if that packet
+        // fits the caller's buffer. Preserve its allocation until the winner is known.
+        let text = compact_packet(stored, options.mask.unwrap_or(0), mask, raw_len, prefix);
+        if out.capacity() < text.len() {
+            *out = text;
+        } else {
+            out.push_str(&text);
+        }
+    } else {
+        utf8_raw::append(stored, mask, prefix, out);
+    }
+}
+
+fn compact_packet(
+    stored: &[u8],
+    dense_mask: u8,
+    raw_mask: u8,
+    raw_len: Option<usize>,
+    prefix: &str,
+) -> String {
+    use crate::{utf8_compact, utf8_raw};
+    let mut dense = String::new();
+    utf8_compact::append(stored, dense_mask, prefix, &mut dense);
+    // Mask ranking already counted the exact raw packet. Guards can only
+    // grow it, and the dense representation has always won equal lengths.
+    if raw_len.is_some_and(|n| n >= dense.len() - prefix.len()) {
+        return dense;
+    }
+    let mut fast = String::new();
+    utf8_raw::append(stored, raw_mask, "", &mut fast);
+    if fast.len() < dense.len() - prefix.len() {
+        utf8_compact::protect_in_place(&mut fast);
+        if fast.len() < dense.len() - prefix.len() {
+            dense.truncate(prefix.len());
+            dense.push_str(&fast);
+        }
+    }
+    dense
 }
 
 fn encode<O: Output>(data: &[u8], options: &EncodeOptions, out: &mut O) -> Result<(), String> {
     if options.packing.is_utf8() {
-        let text = utf8_text(data, options)?;
+        // The codec is already known here. Re-entering through the public text
+        // API also links a second copy of the non-UTF-8 writers into the workbench.
+        let size = utf8_stored_len(data.len(), options.integrity)?;
+        let mut text = String::new();
+        write_utf8_text(data, options, size, &mut text);
         out.reset(text.len());
         for c in text.encode_utf16() {
             out.unit(c);
@@ -477,7 +610,7 @@ fn encode<O: Output>(data: &[u8], options: &EncodeOptions, out: &mut O) -> Resul
     let mut digest = [0; 32];
     match options.integrity {
         Integrity::Fast => digest[..4].copy_from_slice(&xxhash32(data).to_le_bytes()),
-        Integrity::Secure => digest = blake3(data),
+        Integrity::Secure => digest = blake3_for_encoding(data),
         Integrity::None => {}
     }
     let stored = Input::new(data, &digest[..trailer]);
@@ -505,31 +638,74 @@ fn encode<O: Output>(data: &[u8], options: &EncodeOptions, out: &mut O) -> Resul
         out.unit(a[32768 + mode as usize]);
         out.pair(a[(n % RADIX) as usize], a[(n / RADIX) as usize]);
     }
+    let digits = |raw: u32| {
+        let narrow = (raw & 0x7fffffff) > THRESHOLD as u32;
+        let value = if narrow { raw & 0x7fffffff } else { raw };
+        (
+            a[(value % RADIX as u32) as usize],
+            a[(value / RADIX as u32) as usize],
+            32 - u32::from(narrow),
+        )
+    };
     let xor_word = u32::from(mask) * 0x01010101;
+    let xor_block = u64::from(xor_word) * 0x100000001;
     let (mut queue, mut bits) = (0u64, 0u32);
     for data in stored.parts {
-        for part in data.chunks(4) {
-            let word = if let Ok(bytes) = <[u8; 4]>::try_from(part) {
-                u64::from(u32::from_le_bytes(bytes) ^ xor_word)
-            } else {
-                part.iter()
-                    .enumerate()
-                    .fold(0u64, |v, (i, &b)| v | (u64::from(b ^ mask) << (8 * i)))
-            };
-            queue |= word << bits;
-            bits += (part.len() * 8) as u32;
-            while bits >= 32 {
-                let narrow = queue & 0x7fffffff > THRESHOLD;
-                // Packed values always fit in u32. Keeping constant division at
-                // that width avoids a wider quotient sequence, especially in Wasm.
-                let value = (queue & if narrow { 0x7fffffff } else { 0xffffffff }) as u32;
-                let width = if narrow { 31 } else { 32 };
-                out.pair(
+        let (run, word) = repeated_prefix(data);
+        let groups = skipped_groups(run);
+        let (prefix, suffix) = if groups == 0 {
+            (data, &[][..])
+        } else {
+            (&data[..128], &data[128 + groups * 124..])
+        };
+        for (bytes, repeats) in [(prefix, groups), (suffix, 0)] {
+            let mut blocks = bytes.chunks_exact(8);
+            for block in &mut blocks {
+                // Each eight-byte block supplies two complete pairs. Pending
+                // bits can supply a third pair after two narrow transitions.
+                let block = u64::from_le_bytes(block.try_into().unwrap()) ^ xor_block;
+                let first = queue as u32 | ((block as u32) << bits);
+                let (low, high, width) = digits(first);
+                // The first pair consumed the pending bits and then this many
+                // bits of the new block. The second pair starts entirely in it.
+                let consumed = width - bits;
+                let second = block >> consumed;
+                let (next_low, next_high, next_width) = digits(second as u32);
+                out.two_pairs([low, high, next_low, next_high]);
+                bits = 64 - consumed - next_width;
+                queue = second >> next_width;
+                if bits >= 32 {
+                    let (a, b, width) = digits(queue as u32);
+                    out.pair(a, b);
+                    queue >>= width;
+                    bits -= width;
+                }
+            }
+            for &byte in blocks.remainder() {
+                queue |= u64::from(byte ^ mask) << bits;
+                bits += 8;
+                if bits >= 32 {
+                    let (a, b, width) = digits(queue as u32);
+                    out.pair(a, b);
+                    queue >>= width;
+                    bits -= width;
+                }
+            }
+            if repeats != 0 {
+                // The retained prefix establishes the final phase. Every
+                // skipped word now yields the same wide pair, except for
+                // all-ones, which yields 32 equal narrow pairs per group.
+                let masked = word ^ xor_word;
+                let (value, pairs) = if masked == u32::MAX {
+                    (0x7fff_ffff, 32)
+                } else {
+                    (masked.rotate_left(bits), 31)
+                };
+                out.repeat_pair(
                     a[(value % RADIX as u32) as usize],
                     a[(value / RADIX as u32) as usize],
+                    repeats * pairs,
                 );
-                queue >>= width;
-                bits -= width;
             }
         }
     }
@@ -563,7 +739,7 @@ pub fn dense16(data: &[u8], options: &EncodeOptions) -> Result<Vec<u8>, String> 
     Ok(out)
 }
 /// Payload source bytes in the codec's native storage: UTF-16LE for pair/ANS,
-/// Windows-1252 for the Windows codec. No document BOM is added.
+/// Windows-1252 for Windows and UTF-8 for the UTF-8 codecs. No document BOM is added.
 pub fn encode_bytes(data: &[u8], options: &EncodeOptions) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     encode_bytes_into(data, options, &mut out)?;
@@ -575,10 +751,12 @@ pub fn encode_bytes_into(
     out: &mut Vec<u8>,
 ) -> Result<(), String> {
     if options.packing.is_utf8() {
-        let mut text = String::new();
-        encode_text_into(data, options, &mut text)?;
+        let size = utf8_stored_len(data.len(), options.integrity)?;
+        // The empty vector is valid UTF-8 even when the previous packet was binary.
         out.clear();
-        out.extend_from_slice(text.as_bytes());
+        let mut text = String::from_utf8(std::mem::take(out)).unwrap();
+        write_utf8_text(data, options, size, &mut text);
+        *out = text.into_bytes();
         Ok(())
     } else if options.packing == Packing::Windows {
         encode(data, options, &mut Windows(out))
@@ -620,9 +798,8 @@ pub fn encode_text_into(
     out: &mut String,
 ) -> Result<(), String> {
     if options.packing.is_utf8() {
-        let text = utf8_text(data, options)?;
-        out.clear();
-        out.push_str(&text);
+        let size = utf8_stored_len(data.len(), options.integrity)?;
+        write_utf8_text(data, options, size, out);
         Ok(())
     } else {
         encode(data, options, &mut Text(out))
@@ -660,6 +837,58 @@ mod tests {
         }
     }
     #[test]
+    fn repeated_scores_preserve_carry_across_slice_boundaries() {
+        let prefix: Vec<_> = (0u8..91).map(|i| i.wrapping_mul(73)).collect();
+        for word in [0xffff_ffffu32, 0xfefe_fefe, 0x7fff_ffff, 0xabcdef12] {
+            let repeated = word.to_le_bytes().repeat(160);
+            for begin in [0, 1, 2, 3, 6, 15, 31, 64, 91] {
+                for end in [251, 252, 253, 375, 376, 377, 635, 636, 637] {
+                    let parts = [&prefix[..begin], &repeated[..end], &prefix[4..19]];
+                    let joined = parts.concat();
+                    let input = Input {
+                        parts,
+                        len: joined.len(),
+                    };
+                    let scores = ScoringInput::new(&input);
+                    assert_eq!(
+                        scores.body.parts.iter().map(|p| p.len()).sum::<usize>(),
+                        scores.body.len
+                    );
+                    let reference = Input::new(&joined, &[]);
+                    for masks in [[0, 1, 128, 255], [2, 17, 85, 170]] {
+                        let expected = masks.map(|m| count_pairs_in(&reference, m));
+                        assert_eq!(scores.four(masks), expected);
+                        assert_eq!(masks.map(|m| scores.count(m)), expected);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn bulk_scores_restore_repeated_groups_for_every_mask() {
+        let run_a = [0x53u8; 4 * (32 + 31 * 3)];
+        let run_b = [0xabu8; 4 * (32 + 31 * 5)];
+        let mixed = 0xafff0012u32.to_le_bytes().repeat(128);
+        // Offset the second and third slice from a word boundary. Two fills
+        // each have a different mask that maps them to an all-ones word.
+        for tail in 0..4 {
+            let a = [&run_a[..], &mixed[..tail]].concat();
+            let b = [&run_b[..], &mixed[..3]].concat();
+            let input = Input {
+                parts: [&a, &b, &mixed],
+                len: a.len() + b.len() + mixed.len(),
+            };
+            let scores = ScoringInput::new(&input);
+            assert!(scores.words > 0);
+            assert_eq!(
+                scores.all(),
+                std::array::from_fn(|mask| count_pairs_in(&input, mask as u8)),
+            );
+        }
+    }
+
+    #[test]
     fn virtual_digest_samples_match_copied_windows() {
         for len in [32737, 32765, 32768, 32769, 65537] {
             let data: Vec<_> = (0..len).map(|i| i as u8).collect();
@@ -690,6 +919,36 @@ mod tests {
             assert_eq!(bytes, dense16(data, &options).unwrap());
             assert_eq!(text, encode_text(data, &options).unwrap());
             assert_eq!(pointers, (units.as_ptr(), bytes.as_ptr(), text.as_ptr()));
+        }
+    }
+    #[test]
+    fn utf8_outputs_reuse_binary_buffers_and_keep_exact_fits() {
+        let varied: Vec<_> = (0..4097).map(|i| (i * 73 + 19) as u8).collect();
+        let zeros = vec![0; 65536];
+        for packing in [Packing::Utf8, Packing::Utf8Compact] {
+            for integrity in [Integrity::None, Integrity::Fast, Integrity::Secure] {
+                for (data, mask) in [(&varied, Some(85)), (&varied, None), (&zeros, Some(0))] {
+                    let options = EncodeOptions {
+                        packing,
+                        integrity,
+                        mask,
+                        ..Default::default()
+                    };
+                    let expected = encode_text(data, &options).unwrap();
+                    for capacity in [expected.len(), data.len() * 2] {
+                        let mut bytes = vec![0xff; capacity];
+                        let mut text = String::with_capacity(capacity);
+                        text.push_str("old");
+                        let pointers = (bytes.as_ptr(), text.as_ptr());
+                        encode_bytes_into(data, &options, &mut bytes).unwrap();
+                        encode_text_into(data, &options, &mut text).unwrap();
+                        assert_eq!(bytes, expected.as_bytes());
+                        assert_eq!(text, expected);
+                        assert_eq!((bytes.capacity(), text.capacity()), (capacity, capacity));
+                        assert_eq!((bytes.as_ptr(), text.as_ptr()), pointers);
+                    }
+                }
+            }
         }
     }
     #[test]

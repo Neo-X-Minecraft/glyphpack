@@ -11,7 +11,7 @@ mod hash;
 #[allow(dead_code)]
 #[path = "../../../src/packing.rs"]
 mod packing;
-#[allow(dead_code)]
+#[allow(dead_code, unused_imports)] // The browser uses a subset of the shared native API.
 #[path = "../../../src/utf8_compact.rs"]
 mod utf8_compact;
 #[allow(dead_code, unexpected_cfgs)]

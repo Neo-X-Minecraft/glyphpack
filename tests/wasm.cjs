@@ -50,12 +50,17 @@ const root = path.resolve(__dirname, ".."),
     const data = Buffer.from(
         Uint8Array.from({ length: r.input_len }, (_, i) => i % 251),
       ),
-      text = execFileSync(
+      digest = Buffer.from(r.hash.slice(0, 64), "hex"),
+      plain = execFileSync(
         process.env.GLYPHPACK_BIN ||
           path.join(root, "target/release/glyphpack"),
-        ["encode", "-", "--mask", "0", "--text"],
-        { input: data, encoding: "utf8" },
+        ["encode", "-", "--mask", "0", "--checksum", "none", "--text"],
+        { input: Buffer.concat([data, digest]), encoding: "utf8" },
       );
+    // The stored bytes and mask stay the same. Set only the secure mode bits
+    // in the pair header, so the digest under test comes from the official KAT.
+    const header = v.alphabet.indexOf(plain.charCodeAt(1));
+    const text = plain[0] + String.fromCharCode(v.alphabet[header + 512]) + plain.slice(2);
     const got = run(text, 2);
     assert.equal(got.status, 0);
     assert.deepEqual(Buffer.from(got.bytes), data);

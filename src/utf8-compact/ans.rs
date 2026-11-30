@@ -10,10 +10,31 @@ pub fn encode(data: &[u8], mask: Option<u8>) -> Result<String, String> {
     if data.len() > 0x40000000 {
         return Err("Payload too large".into());
     }
-    let mask = mask.unwrap_or(0);
+    let mut out = String::new();
+    append(data, mask.unwrap_or(0), "", &mut out);
+    Ok(out)
+}
+
+pub(crate) fn append(data: &[u8], mask: u8, prefix: &str, out: &mut String) {
+    out.reserve(prefix.len() + data.len() + data.len() / 8 + 24);
+    out.push_str(prefix);
+    out.push_str("~c2");
+    out.push(DIGITS[(mask & 63) as usize] as char);
+    out.push(DIGITS[(mask >> 6) as usize] as char);
+    let mut n = data.len();
+    loop {
+        out.push(DIGITS[(n & 31) | if n >= 32 { 32 } else { 0 }] as char);
+        n >>= 5;
+        if n == 0 {
+            break;
+        }
+    }
+    // Seven fixed-width ASCII digits precede the body. Reserve their slots
+    // now so we can emit the body directly into the final packet.
+    let state_pos = out.len();
+    out.push_str("AAAAAAA");
     let mut x = L;
     let mut at = 0;
-    let mut body = String::with_capacity(data.len() + data.len() / 8);
     while at < data.len() {
         let slot = x & (Q - 1);
         let (d, f, c, w) = if slot < 6470310 {
@@ -26,31 +47,21 @@ pub fn encode(data: &[u8], mask: Option<u8>) -> Result<String, String> {
             ((slot - 8204390) / 3, 3, 8204390, 3)
         };
         let digit = d as u32 + if c == 6470310 { 110 } else { 0 };
-        body.push(super::point(digit, w));
+        out.push(super::point(digit, w));
         x = f * (x >> 23) + slot - c - d * f;
         while x < L && at < data.len() {
             x = (x << 8) | u64::from(data[at] ^ mask);
             at += 1;
         }
     }
-    let mut out = String::with_capacity(body.len() + 24);
-    out.push_str("~c2");
-    out.push(DIGITS[(mask & 63) as usize] as char);
-    out.push(DIGITS[(mask >> 6) as usize] as char);
-    let mut n = data.len();
-    loop {
-        out.push(DIGITS[(n & 31) | if n >= 32 { 32 } else { 0 }] as char);
-        n >>= 5;
-        if n == 0 {
-            break;
-        }
-    }
-    // Seven little-endian base64 digits store the complete 38-bit terminal state.
-    // The last two unused high bits are always zero; this bound is mandatory.
-    for _ in 0..7 {
-        out.push(DIGITS[(x & 63) as usize] as char);
+    let mut state = [0; 7];
+    for digit in &mut state {
+        *digit = DIGITS[(x & 63) as usize];
         x >>= 6;
     }
-    out.push_str(&super::protect(&body));
-    Ok(out)
+    out.replace_range(
+        state_pos..state_pos + 7,
+        std::str::from_utf8(&state).unwrap(),
+    );
+    super::protect_in_place(out);
 }

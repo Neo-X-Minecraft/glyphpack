@@ -38,14 +38,17 @@ pub const PORTABLE_RANGES: [(u16, u16); 37] = [
     (2036, 2043),
     (2046, 2048),
 ];
-pub const PORTABLE: [u16; 1547] = {
+// Code point minus ordinal stays constant throughout a contiguous range.
+// Keeping the offsets in Wasm data makes the embedded module compress well
+// while retaining a single indexed load for each wide symbol.
+const PORTABLE_BIAS: [u16; 1547] = {
     let mut out = [0; 1547];
     let mut n = 0;
     let mut i = 0;
     while i < PORTABLE_RANGES.len() {
         let mut c = PORTABLE_RANGES[i].0;
         while c < PORTABLE_RANGES[i].1 {
-            out[n] = c;
+            out[n] = c - n as u16;
             n += 1;
             c += 1;
         }
@@ -53,3 +56,8 @@ pub const PORTABLE: [u16; 1547] = {
     }
     out
 };
+
+#[inline]
+pub(super) fn glyph(ordinal: usize) -> u16 {
+    PORTABLE_BIAS[ordinal] + ordinal as u16
+}

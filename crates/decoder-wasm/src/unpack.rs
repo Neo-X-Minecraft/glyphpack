@@ -1,93 +1,93 @@
-//! Bulk little-endian stores with the same carry, byte coverage and padding
-//! semantics as the JS core. Const generics remove format/heavy branches from
-//! each specialized hot loop; dispatch happens once per decoded packet.
+//! Decode the low-order byte stream of 31- and 32-bit pair words.
 const THRESHOLD: u32 = 1870174576;
+
+#[inline(always)]
+fn value<const FORMAT: bool, const HEAVY: bool>(
+    lo: u16,
+    hi: u16,
+    table: &[u16],
+    high: &[u32],
+) -> Result<u32, u32> {
+    let a = u32::from(table[usize::from(lo)]);
+    let b = if HEAVY {
+        high[usize::from(hi)]
+    } else {
+        u32::from(table[usize::from(hi)])
+    };
+    if FORMAT && (a == 0 || b == 0) {
+        return Err(super::CHARACTER);
+    }
+    // In unchecked mode a zero high digit still contributes -63385. The heavy
+    // table stores 63385 * (digit - 1) + 1 only for valid entries.
+    Ok(if HEAVY {
+        a.wrapping_add(b)
+            .wrapping_sub(2 + if b == 0 { 63384 } else { 0 })
+    } else {
+        a.wrapping_add(63385 * b).wrapping_sub(63386)
+    })
+}
 
 #[derive(Default)]
 struct Bits {
     carry: u32,
     shift: u32,
-    at: usize,
-    last_word: u32,
-    last_width: usize,
-    covered: usize,
 }
 
-#[inline(always)]
-fn pair<const FORMAT: bool, const HEAVY: bool>(
-    text: &[u16],
-    pos: usize,
-    table: &[u16],
-    high: &[u32],
-    state: &mut Bits,
-) -> Result<u32, u32> {
-    let lo = table[text[pos] as usize];
-    let hi = text.get(pos + 1).map(|&c| {
-        if HEAVY {
-            high[c as usize]
+impl Bits {
+    #[inline(always)]
+    fn push(&mut self, value: u32) -> (u32, usize) {
+        let word = self.carry | (value << self.shift);
+        let narrow = (value & 0x7fff_ffff) > THRESHOLD;
+        if self.shift == 0 {
+            if narrow {
+                self.shift = 7;
+                self.carry = word >> 24;
+                return (word, 3);
+            }
+            self.carry = 0;
         } else {
-            u32::from(table[c as usize])
+            self.carry = value >> (32 - self.shift);
+            self.shift -= u32::from(narrow);
         }
-    });
-    if FORMAT && (lo == 0 || hi == Some(0) || hi.is_none()) {
-        return Err(super::CHARACTER);
+        (word, 4)
     }
-    // A missing high character produces NaN in JS, whose bitwise consumers
-    // produce zero. An existing invalid digit is zero and retains its negative
-    // arithmetic contribution modulo 2^32. Keep those cases distinct.
-    let value = match hi {
-        None => 0,
-        Some(y) if HEAVY => u32::from(lo)
-            .wrapping_add(y)
-            .wrapping_sub(2)
-            .wrapping_sub(if y == 0 { 63384 } else { 0 }),
-        Some(y) => u32::from(lo)
-            .wrapping_add(63385u32.wrapping_mul(y))
-            .wrapping_sub(63386),
-    };
-    let word = state.carry | (value << state.shift);
-    state.last_word = word;
-    let narrow = (value & 0x7fffffff) > THRESHOLD;
-    if state.shift == 0 {
-        if narrow {
-            state.carry = word >> 24;
-            state.shift = 7;
-            state.at += 3;
-            state.last_width = 3;
-        } else {
-            state.carry = 0;
-            state.at += 4;
-            state.last_width = 4;
-        }
-    } else {
-        state.carry = value >> (32 - state.shift);
-        state.shift -= u32::from(narrow);
-        state.at += 4;
-        state.last_width = 4;
-    }
-    Ok(word)
 }
 
-#[inline(always)]
-fn full<const FORMAT: bool, const HEAVY: bool>(
-    text: &[u16],
-    pos: usize,
-    out: &mut [u8],
-    table: &[u16],
-    high: &[u32],
-    state: &mut Bits,
-    mask: u32,
-) -> Result<(), u32> {
-    let at = state.at;
-    let word = pair::<FORMAT, HEAVY>(text, pos, table, high, state)? ^ mask;
-    // SAFETY: the bulk loop proves at+16 <= out.len() before four stores.
-    // Every pair advances by at most four bytes. Wasm i32.store supports an
-    // unaligned address; explicit LE conversion keeps the native model valid.
-    unsafe {
-        core::ptr::write_unaligned(out.as_mut_ptr().add(at).cast::<u32>(), word.to_le());
+/// Expand a byte-aligned run of the same valid 32-bit word. Return the number
+/// of four-word groups written. The normal loop handles all other pairs. A final pair always remains for the padding checks.
+#[inline(never)]
+fn repeated_prefix(input: &[u16], out: &mut [u8], table: &[u16], mask: u32) -> usize {
+    if input.len() < 32 || input[..2] != input[2..4] {
+        return 0;
     }
-    state.covered = at + 4;
-    Ok(())
+    let a = u32::from(table[usize::from(input[0])]);
+    let b = u32::from(table[usize::from(input[1])]);
+    if a == 0 || b == 0 {
+        return 0;
+    }
+    let word = (a - 1) + (b - 1) * 63385;
+    if word & 0x7fff_ffff > THRESHOLD {
+        return 0;
+    }
+    let glyphs = [
+        input[0], input[1], input[0], input[1], input[0], input[1], input[0], input[1],
+    ];
+    let words = [(word ^ mask).to_le(); 4];
+    let mut groups = 0;
+    for (src, dst) in input[..input.len() - 1]
+        .chunks_exact(8)
+        .zip(out.chunks_exact_mut(16))
+    {
+        if src != glyphs {
+            break;
+        }
+        // SAFETY: the local four-word source and 16-byte output chunk are disjoint.
+        unsafe {
+            core::ptr::copy_nonoverlapping(words.as_ptr().cast::<u8>(), dst.as_mut_ptr(), 16);
+        }
+        groups += 1;
+    }
+    groups
 }
 
 pub fn unpack<const FORMAT: bool, const HEAVY: bool>(
@@ -101,57 +101,85 @@ pub fn unpack<const FORMAT: bool, const HEAVY: bool>(
 ) -> u32 {
     let mask = u32::from(mask_byte) * 0x01010101;
     let mut state = Bits::default();
-    let mut pos = start;
-    while pos + 8 <= text.len() && state.at + 16 <= out.len() {
-        for lane in 0..4 {
-            if let Err(error) =
-                full::<FORMAT, HEAVY>(text, pos + 2 * lane, out, table, high, &mut state, mask)
-            {
-                return error;
-            }
-        }
-        pos += 8;
-    }
-    while pos < text.len() {
-        let at = state.at;
-        let word = match pair::<FORMAT, HEAVY>(text, pos, table, high, &mut state) {
-            Ok(word) => word ^ mask,
-            Err(error) => return error,
-        };
-        if at + 4 <= out.len() {
-            // SAFETY: this tail store has its own complete-word bounds check.
+    let input = &text[start..];
+    let groups = repeated_prefix(input, out, table, mask);
+    let mut at = groups * 16;
+    let mut rest = &input[groups * 8..];
+    while rest.len() > 8 && out.len() - at >= 16 {
+        let (chunk, tail) = rest.split_at(8);
+        for digits in chunk.chunks_exact(2) {
+            let v = match value::<FORMAT, HEAVY>(digits[0], digits[1], table, high) {
+                Ok(v) => v,
+                Err(e) => return e,
+            };
+            let (word, width) = state.push(v);
+            // SAFETY: four stores fit in the reserved 16 bytes, each advancing by at most four.
             unsafe {
-                core::ptr::write_unaligned(out.as_mut_ptr().add(at).cast::<u32>(), word.to_le());
+                out.as_mut_ptr()
+                    .add(at)
+                    .cast::<u32>()
+                    .write_unaligned((word ^ mask).to_le())
             }
-            state.covered = at + 4;
+            at += width;
+        }
+        rest = tail;
+    }
+    let mut last_word = 0;
+    let mut last_width = 0;
+    for digits in rest.chunks(2) {
+        let v = if let Some(&hi) = digits.get(1) {
+            match value::<FORMAT, HEAVY>(digits[0], hi, table, high) {
+                Ok(v) => v,
+                Err(e) => return e,
+            }
+        } else if FORMAT {
+            return super::CHARACTER;
+        } else {
+            // JavaScript converts the missing digit's NaN to zero.
+            0
+        };
+        (last_word, last_width) = state.push(v);
+        let word = last_word ^ mask;
+        if at + 4 <= out.len() {
+            // SAFETY: four bytes are available at this offset.
+            unsafe {
+                out.as_mut_ptr()
+                    .add(at)
+                    .cast::<u32>()
+                    .write_unaligned(word.to_le())
+            }
         } else {
             for (i, b) in word.to_le_bytes().into_iter().enumerate() {
                 if let Some(byte) = out.get_mut(at + i) {
                     *byte = b;
-                    state.covered = at + i + 1;
                 }
             }
         }
-        pos += 2;
+        at += last_width;
     }
-    if (FORMAT || check_coverage) && state.at < out.len() {
+    if (FORMAT || check_coverage) && at < out.len() {
         return super::LENGTH;
     }
     if FORMAT {
-        let remaining = out.len() as i64 - state.at as i64 + state.last_width as i64;
+        let remaining = out.len() as i64 - at as i64 + last_width as i64;
         if text.len() > start && remaining <= 0 {
             return super::LENGTH;
         }
         if state.carry != 0
-            || (remaining < 4 && (state.last_word.wrapping_shr((8 * remaining) as u32)) != 0)
+            || (remaining < 4 && (last_word.wrapping_shr((8 * remaining) as u32)) != 0)
         {
             return super::PADDING;
         }
     }
-    // Reused arenas must match a fresh JS Uint8Array even for unchecked packets
-    // with incomplete decoded coverage. Zero only bytes no store actually wrote.
-    if state.covered < out.len() {
-        out[state.covered..].fill(0);
+    // A 31-bit word at shift zero advances three bytes but writes four. The
+    // final store therefore determines how much of a reused arena to clear.
+    let covered = if last_width == 0 {
+        0
+    } else {
+        at - last_width + 4
+    };
+    if covered < out.len() {
+        out[covered..].fill(0);
     }
     0
 }

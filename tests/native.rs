@@ -123,6 +123,28 @@ fn mask_search_is_exact_and_fast_never_regresses() {
     assert!(!encoder::alphabet().contains(&60));
 }
 #[test]
+fn compact_selection_counts_script_guards_before_choosing_a_packet() {
+    let data = [0x78, 0x85, 0x6a, 0xd7, 0x88, 0x56, 0xad, 0x78];
+    let options = EncodeOptions {
+        packing: encoder::Packing::Utf8Compact,
+        integrity: Integrity::None,
+        mask: Some(0),
+        ..EncodeOptions::default()
+    };
+    // The raw body is shorter in all three cases. Guard insertion leaves
+    // it smaller at four bytes, tied at seven, and larger at eight.
+    for (n, guarded_len, dense_len) in [(4, 14, 17), (7, 20, 20), (8, 23, 21)] {
+        let raw = glyphpack::utf8_raw::encode(&data[..n], 0).unwrap();
+        let guarded = glyphpack::utf8_compact::protect(&raw);
+        let dense = glyphpack::utf8_compact::encode(&data[..n], Some(0)).unwrap();
+        assert!(raw.len() < dense.len());
+        assert_eq!((guarded.len(), dense.len()), (guarded_len, dense_len));
+        let packet = encoder::encode_text(&data[..n], &options).unwrap();
+        assert_eq!(&packet[2..], if n == 4 { &guarded } else { &dense });
+    }
+}
+
+#[test]
 fn injector_preserves_raw_text_and_replaces_once() {
     let map = BTreeMap::from([
         ("__A__".into(), "__B__".into()),
@@ -133,6 +155,15 @@ fn injector_preserves_raw_text_and_replaces_once() {
         "__B__ done"
     );
     assert_eq!(injector::inject_html("λ__A__", &map).unwrap(), "λ__B__");
+    let overlapping = BTreeMap::from([
+        ("λ".into(), "X".into()),
+        ("λλ".into(), "μ".into()),
+        ("μ".into(), "Y".into()),
+    ]);
+    assert_eq!(
+        injector::inject_html("💧νλλλμ", &overlapping).unwrap(),
+        "💧νμXY"
+    );
     assert_eq!(
         injector::inject_html("abc", &BTreeMap::new()).unwrap(),
         "abc"
@@ -148,6 +179,23 @@ fn injector_preserves_raw_text_and_replaces_once() {
     assert!(element.contains("id=\"name&quot;&lt;&amp;\""));
     assert!(element.contains(">&amp;λ'</script>"));
     assert_eq!(&injector::utf16_document("x")[..2], &[255, 254]);
+}
+
+#[test]
+fn compact_html_transitions_cross_every_word_boundary() {
+    let attrs = BTreeMap::new();
+    for offset in 0..16 {
+        let prefix = format!("\u{e}λ{}", "a".repeat(offset));
+        for token in ["<!--", "<ScRiPt", "</sCrIPt"] {
+            assert!(injector::payload_element("a", &format!("{prefix}{token}"), &attrs).is_err());
+        }
+        for text in ["<", "<scrip", "<=/script", "<<z", "<\x01\x01\x01/script"] {
+            let packet = format!("{prefix}{text}");
+            assert!(injector::payload_element("a", &packet, &attrs)
+                .unwrap()
+                .contains(&packet));
+        }
+    }
 }
 #[test]
 fn invalid_build_choices_and_minimal_code() {

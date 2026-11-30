@@ -114,7 +114,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     mod alphabet;
     fs::write(
         dir.join("wide.json"),
-        serde_json::to_vec(&alphabet::PORTABLE[..1536])?,
+        serde_json::to_vec(&(0..1536).map(alphabet::glyph).collect::<Vec<_>>())?,
     )?;
     fs::write(
         dir.join("manifest.json"),

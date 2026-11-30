@@ -169,7 +169,7 @@ fn compress<const COMPACT: bool>(
 /// One-shot BLAKE3-256, covering empty input, exact block ends and full trees.
 /// This deliberately exposes neither keyed hashing, KDF nor variable output.
 pub fn blake3(data: &[u8]) -> [u8; 32] {
-    blake3_impl::<false>(data)
+    blake3_message::<{ !cfg!(target_arch = "wasm32") }>(data)
 }
 #[cfg(target_arch = "wasm32")]
 pub(super) fn blake3_compact(data: &[u8]) -> [u8; 32] {
@@ -184,14 +184,17 @@ fn blake3_impl<const COMPACT: bool>(data: &[u8]) -> [u8; 32] {
     let mut depth = 0usize;
     let mut cv = IV;
     let mut chunk = 0;
-    while chunk < chunks {
+    'leaves: while chunk < chunks {
         #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-        if chunk + 4 < chunks {
-            // Leave the final chunk/root path scalar. Prefix groups contain
-            // four complete chunks and merge in precisely the original order.
+        if data.len() / 1024 - chunk >= 4 {
+            // Multi-chunk roots are parents. Even the last four full leaves
+            // can use SIMD; retain the final CV for the ROOT fold below.
             let values = simd::hash_four(&data[chunk * 1024..(chunk + 4) * 1024], chunk);
             for value in values {
                 cv = value;
+                if chunk == chunks - 1 {
+                    break 'leaves;
+                }
                 let mut completed = chunk + 1;
                 while completed & 1 == 0 {
                     let mut words = [0; 16];
@@ -227,32 +230,55 @@ fn blake3_impl<const COMPACT: bool>(data: &[u8]) -> [u8; 32] {
             cv = compress::<COMPACT>(cv, words, chunk as u64, block.len(), flags);
         }
         if chunk == chunks - 1 {
-            while depth != 0 {
-                depth -= 1;
-                let left = stack[depth];
-                let mut words = [0; 16];
-                words[..8].copy_from_slice(&left);
-                words[8..].copy_from_slice(&cv);
-                cv = compress::<COMPACT>(IV, words, 0, 64, 4 | if depth == 0 { 8 } else { 0 });
-            }
-        } else {
-            let mut completed = chunk + 1;
-            while completed & 1 == 0 {
-                let mut words = [0; 16];
-                depth -= 1;
-                words[..8].copy_from_slice(&stack[depth]);
-                words[8..].copy_from_slice(&cv);
-                cv = compress::<COMPACT>(IV, words, 0, 64, 4);
-                completed >>= 1;
-            }
-            stack[depth] = cv;
-            depth += 1;
+            break 'leaves;
         }
+        let mut completed = chunk + 1;
+        while completed & 1 == 0 {
+            let mut words = [0; 16];
+            depth -= 1;
+            words[..8].copy_from_slice(&stack[depth]);
+            words[8..].copy_from_slice(&cv);
+            cv = compress::<COMPACT>(IV, words, 0, 64, 4);
+            completed >>= 1;
+        }
+        stack[depth] = cv;
+        depth += 1;
         chunk += 1;
+    }
+    while depth != 0 {
+        depth -= 1;
+        let mut words = [0; 16];
+        words[..8].copy_from_slice(&stack[depth]);
+        words[8..].copy_from_slice(&cv);
+        cv = compress::<COMPACT>(IV, words, 0, 64, 4 | if depth == 0 { 8 } else { 0 });
     }
     let mut digest = [0; 32];
     for (word, bytes) in cv.iter().zip(digest.chunks_exact_mut(4)) {
         bytes.copy_from_slice(&word.to_le_bytes());
     }
     digest
+}
+
+// Native callers and the Web encoder benefit from the single-block path.
+// The distributed Wasm decoders use the smaller tree implementation.
+pub(crate) fn blake3_for_encoding(data: &[u8]) -> [u8; 32] {
+    blake3_message::<true>(data)
+}
+
+fn blake3_message<const SHORT: bool>(data: &[u8]) -> [u8; 32] {
+    if SHORT && data.len() <= 64 {
+        // Here the only block is also the only chunk and the root. Bypass
+        // the tree stack. Exactly 64 bytes can be borrowed without padding.
+        let mut padded = [0; 64];
+        let block: &[u8; 64] = data.try_into().unwrap_or_else(|_| {
+            padded[..data.len()].copy_from_slice(data);
+            &padded
+        });
+        let words = core::array::from_fn(|i| {
+            u32::from_le_bytes(block[4 * i..4 * i + 4].try_into().unwrap())
+        });
+        let root = compress_fast(IV, words, 0, data.len(), 1 | 2 | 8);
+        return core::array::from_fn(|i| root[i / 4].to_le_bytes()[i % 4]);
+    }
+    blake3_impl::<false>(data)
 }

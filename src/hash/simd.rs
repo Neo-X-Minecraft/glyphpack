@@ -1,5 +1,5 @@
-//! Four independent BLAKE3 chunks in 128-bit SIMD lanes. Only complete,
-//! non-final chunks enter here: scalar code retains all tail/root semantics.
+//! Four independent BLAKE3 chunks in 128-bit SIMD lanes. Only complete chunks
+//! enter here; the caller handles partial tails and the root fold.
 //! Message words are transposed once per block; no byte gathers or alignment
 //! assumptions enter the compression rounds. No relaxed-SIMD instructions.
 use super::IV;

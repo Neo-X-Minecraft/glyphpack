@@ -57,6 +57,11 @@ export function runWasm(api, text, verifyFormat, dataKind, memoryHeavy) {
   }
   const status = api.decode(+verifyFormat, dataKind, +memoryHeavy);
   if (status) throw failure(status);
+  return copyOutput(api);
+}
+// Both Wasm entry points return owned bytes with a view that excludes the
+// integrity trailer. Copy before the next call can reuse or grow the arena.
+export function copyOutput(api) {
   const stored = api.stored_len(),
     end = api.payload_len(),
     bytes = new Uint8Array(stored);

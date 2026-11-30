@@ -1,6 +1,6 @@
 /* 0BSD, NeoX. Small ~c2 header adapter; the measured winner unpacks and verifies
  * directly in the shared Wasm instance. No decoding tables are needed. */
-import { failure } from "./wasm-runtime.js";
+import { copyOutput, failure } from "./wasm-runtime.js";
 import { trailerLength } from "./stored.js";
 import { unprotect } from "./compact-guards.mjs";
 const digits =
@@ -54,9 +54,5 @@ export function runAns(api, text, verifyFormat, dataKind) {
     +verifyFormat,
   );
   if (status) throw failure(status);
-  const stored = api.stored_len(),
-    end = api.payload_len(),
-    out = new Uint8Array(stored);
-  out.set(new Uint8Array(api.memory.buffer, api.output_ptr(), stored));
-  return end === stored ? out : out.subarray(0, end);
+  return copyOutput(api);
 }
