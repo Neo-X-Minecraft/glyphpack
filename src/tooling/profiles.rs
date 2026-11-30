@@ -134,6 +134,7 @@ pub fn build_all(root: &Path) -> Result<Value, String> {
             fs::write(out.join(&file), source).map_err(|e| e.to_string())?;
         }
     }
+    crate::tooling::site::build_public_encoder(root, &out)?;
     // Explicit raw UTF-8 entry point: no digest, Wasm, fetch or gzip loader.
     // This does not alter the security defaults of any existing profile.
     for minify in [false, true] {
@@ -167,5 +168,5 @@ pub fn build_all(root: &Path) -> Result<Value, String> {
         serde_json::to_string_pretty(&manifest).unwrap() + "\n",
     )
     .map_err(|e| e.to_string())?;
-    Ok(json!({"profiles":12,"moduleFiles":manifest.len(),"output":out}))
+    Ok(json!({"profiles":12,"moduleFiles":manifest.len()+1,"output":out}))
 }

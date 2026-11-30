@@ -71,6 +71,40 @@ async function main() {
     assert.match(await page.locator("#output").textContent(), /GlyphPack/);
     const filters = (await page.locator("#payload-file").getAttribute("accept")).split(",");
     for (const suffix of [".gp8", ".gp16", ".gp1252"]) assert(filters.includes(suffix));
+    const publicEncoder = await page.evaluate(async () => {
+      const { encode } = await import("./lib/encoder.mjs");
+      const { binary } = await import("./lib/full.min.mjs");
+      const { api } = await import("./encoder.mjs");
+      const host = await import("./encoder-host.mjs");
+      const input = new Uint8Array([0, 127, 255, 60, 13]);
+      for (const packing of ["pair", "ans", "windows", "utf8", "utf8-compact"]) {
+        for (const [mode, integrity] of ["none", "fast", "secure"].entries()) {
+          const packet = encode(input, { packing, integrity, effort: "full" });
+          if (packet !== host.encode(api, input, mode, true, packing)) throw Error("Workbench packet differs");
+          const bytes = binary(packet, { verifyData: integrity });
+          if (bytes.length !== input.length || bytes.some((b, i) => b !== input[i])) throw Error("Public encoder round trip failed");
+        }
+      }
+      const response = await fetch("./lib/encoder.mjs");
+      return { source: await response.text(), empty: encode(new Uint8Array()) };
+    });
+    // A detached browser page can use a single downloaded encoder with the network off.
+    const offlineContext = await browser.newContext({ offline: true });
+    try {
+      const offlinePage = await offlineContext.newPage();
+      const packet = await offlinePage.evaluate(async source => {
+        const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+        try {
+          const { encode } = await import(url);
+          return encode(new Uint8Array());
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }, publicEncoder.source);
+      assert.equal(packet, publicEncoder.empty);
+    } finally {
+      await offlineContext.close();
+    }
     const {encode} = await import("../site/encoder-host.mjs");
     for (const codec of ["constructor", "toString", "__proto__", "unknown"])
       assert.throws(() => encode(null, new Uint8Array(), 2, false, codec), /Unsupported encoder packing/);
@@ -303,6 +337,8 @@ async function main() {
         browser: await browser.version(),
         site: base,
         combinations: 60,
+        publicEncoderCases: 15,
+        standaloneEncoderOffline: true,
         examples: 6,
         checks: 4,
         offline: true,

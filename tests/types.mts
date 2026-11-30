@@ -92,3 +92,15 @@ warmup(
 utf8("", { verifyData: "none" });
 // @ts-expect-error The default pair profile does not include UTF-8.
 warmFixed(["utf8"]);
+
+import { encode, type EncodeOptions } from "glyphpack/encoder";
+const settings: EncodeOptions = { packing: "utf8-compact", integrity: "fast", effort: "full" };
+const packet: string = encode(bytes, settings);
+full(packet);
+encode(new Uint8Array());
+// @ts-expect-error The encoder reads bytes from a Uint8Array view.
+encode(new Uint16Array());
+// @ts-expect-error The browser encoder supports named automatic search efforts.
+encode(bytes, { effort: "exact" });
+// @ts-expect-error Integrity modes are explicit strings.
+encode(bytes, { integrity: true });

@@ -1,9 +1,9 @@
 [package]
 name = "glyphpack"
-version = "1.0.1"
+version = "1.1.0"
 edition = "2021"
 rust-version = "1.85"
-description = "Dense UTF-8/UTF-16 HTML payloads with JavaScript and Rust/Wasm decoders"
+description = "Dense binary payloads for HTML with a Rust/Wasm encoder and configurable JavaScript/Wasm decoders"
 license = "0BSD"
 readme = "README.md"
 authors = ["NeoX"]

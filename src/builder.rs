@@ -432,9 +432,9 @@ pub fn build_decoder(options: &BuildOptions) -> Result<String, String> {
 pub fn build_adapter(options: &BuildOptions, wasm: &[u8]) -> Result<String, String> {
     let options = canonical(options)?;
     let has_utf8 = options.packings.contains(&Packing::Utf8);
-    let has_wasm =
-        options.packings.iter().any(|p| *p != Packing::Utf8) || options.data != [Integrity::None];
     let has_compact = options.packings.contains(&Packing::Utf8Compact);
+    let has_native = options.packings.iter().any(|p| !p.is_utf8());
+    let has_wasm = has_native || has_compact || options.data != [Integrity::None];
     let payload = if has_wasm {
         transport::base64(&transport::gzip(wasm)?)
     } else {
@@ -495,65 +495,71 @@ pub fn build_adapter(options: &BuildOptions, wasm: &[u8]) -> Result<String, Stri
     };
     // Generate only available names. The canonical ordering gives a no-argument
     // priority pair > ANS > Windows > UTF-8 > compact UTF-8; never heavy implicitly.
-    let cases = options
-        .packings
-        .iter()
-        .map(|p| format!("codec==={:?}?{}:", p.name(), 1u32 << *p as u32))
-        .collect::<String>();
-    let heavy = if options.packings.contains(&Packing::Pair) {
-        "if(flag&&bit===1)heavy|=1;"
-    } else {
-        ""
-    };
     let default_codec = options.packings[0].name();
-    let warm_dispatch = format!(
-        "{}{}",
-        if has_wasm {
-            "warmWasm(api,mask&7,heavy);"
+    let select_codec = if let [packing] = options.packings.as_slice() {
+        let bit = 1u32 << *packing as u32;
+        format!("if(codecs[i]!=={default_codec:?})throw failure(9);const bit={bit};")
+    } else {
+        let cases = options
+            .packings
+            .iter()
+            .map(|p| format!("codec==={:?}?{}:", p.name(), 1u32 << *p as u32))
+            .collect::<String>();
+        format!("const codec=codecs[i],bit={cases}0;if(!bit)throw failure(9);")
+    };
+    let (heavy_declaration, track_heavy, heavy_arg) = if options.packings.contains(&Packing::Pair) {
+        (",heavy=0", "if(flag&&bit===1)heavy=1;", "heavy")
+    } else {
+        ("", "", "0")
+    };
+    let mut warm_dispatch = String::new();
+    if has_wasm {
+        let native_mask = if !has_native {
+            "0"
+        } else if has_utf8 || has_compact {
+            "mask&7"
         } else {
-            ""
-        },
-        if has_utf8 {
-            "if(mask&8)warmUtf8();"
-        } else {
-            ""
-        }
-    );
-    let warm_dispatch = format!(
-        "{}{}",
-        warm_dispatch,
-        if has_compact {
-            "if(mask&16)warmCompact();"
-        } else {
-            ""
-        }
-    );
-    let warmup=format!("export function warmup(codecs,memoryHeavy){{\nif(codecs===undefined)codecs=[{default_codec:?}];\nif(!Array.isArray(codecs))throw TypeError('Expected an array of payload codecs');\nif(memoryHeavy!==undefined){{if(!Array.isArray(memoryHeavy))throw TypeError('Expected an array of memory flags');if(memoryHeavy.length!==codecs.length)throw Error('Warm-up lists must have the same length');}}\nlet mask=0,heavy=0;\nfor(let i=0;i<codecs.length;i++){{const codec=codecs[i],bit={cases}0;if(!bit)throw failure(9);\nconst flag=memoryHeavy===undefined?false:memoryHeavy[i];\nif(typeof flag!=='boolean')throw TypeError('Expected boolean memory flags');\nmask|=bit;{heavy}}}\n{warm_dispatch}\n}}\n");
+            "mask"
+        };
+        warm_dispatch.push_str(&format!("warmWasm(api,{native_mask},{heavy_arg});"));
+    }
+    if has_utf8 {
+        warm_dispatch.push_str("if(mask&8)warmUtf8();");
+    }
+    if has_compact {
+        warm_dispatch.push_str("if(mask&16)warmCompact();");
+    }
+    let warmup=format!("export function warmup(codecs,memoryHeavy){{\nif(codecs===undefined)codecs=[{default_codec:?}];\nif(!Array.isArray(codecs))throw TypeError('Expected an array of payload codecs');\nif(memoryHeavy!==undefined){{if(!Array.isArray(memoryHeavy))throw TypeError('Expected an array of memory flags');if(memoryHeavy.length!==codecs.length)throw Error('Warm-up lists must have the same length');}}\nlet mask=0{heavy_declaration};\nfor(let i=0;i<codecs.length;i++){{{select_codec}\nconst flag=memoryHeavy?memoryHeavy[i]:false;\nif(typeof flag!=='boolean')throw TypeError('Expected boolean memory flags');\nmask|=bit;{track_heavy}}}\n{warm_dispatch}\n}}\n");
     let initialization = if has_wasm {
         format!("const api=await loadWasm({payload:?});")
     } else {
         "const api=null;".into()
     };
-    let dispatch = if has_utf8 {
-        format!("if(text.charCodeAt(0)===11)return runUtf8(api,text,{format},{data});\n")
+    // The native adapter already checks both the minimum length and its selected
+    // tags before copying input. UTF-8-only fallthrough must keep length error
+    // priority for short strings carrying an unrecognized tag.
+    let mut dispatch = String::new();
+    if has_utf8 || has_compact {
+        dispatch.push_str("if(text.length<2)throw failure(2);\nconst tag=text.charCodeAt(0);\n");
+    }
+    if has_utf8 {
+        dispatch.push_str(&format!(
+            "if(tag===11)return runUtf8(api,text,{format},{data});\n"
+        ));
+    }
+    if has_compact {
+        dispatch.push_str(&format!(
+            "if(tag===14)return runCompact(api,text,{format},{data});\n"
+        ));
+    }
+    if has_native {
+        dispatch.push_str(&format!(
+            "return runWasm(api,text,{format},{data},{memory});"
+        ));
     } else {
-        "if(text.charCodeAt(0)===11)throw failure(9);\n".into()
-    };
-    let dispatch = format!(
-        "{}{}",
-        dispatch,
-        if has_compact {
-            format!("if(text.charCodeAt(0)===14)return runCompact(api,text,{format},{data});\n")
-        } else {
-            "if(text.charCodeAt(0)===14)throw failure(9);\n".into()
-        }
-    );
-    let rest = if options.packings.iter().any(|p| !p.is_utf8()) {
-        format!("return runWasm(api,text,{format},{data},{memory});")
-    } else {
-        "throw failure(9);".into()
-    };
-    let entry=format!("{imports}\n{initialization}\n{warmup}export function binary({parameters}){{\n{}\nif(text.length<2)throw failure(2);\n{dispatch}{rest}\n}}\n",statements.join("\n"));
+        dispatch.push_str("throw failure(9);");
+    }
+    let entry=format!("{imports}\n{initialization}\n{warmup}export function binary({parameters}){{\n{}\n{dispatch}\n}}\n",statements.join("\n"));
     let scratch = Scratch::new()?;
     for &(name, contents) in FILES {
         let contents = contents.replace("\"./model.mjs\"", "\"./utf8-model.mjs\"");

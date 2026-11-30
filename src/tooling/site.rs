@@ -11,6 +11,7 @@ use std::{
     io::Write,
     path::Path,
     process::{Command, Stdio},
+    sync::atomic::{AtomicUsize, Ordering},
 };
 fn io<T>(v: std::io::Result<T>) -> Result<T, String> {
     v.map_err(|e| e.to_string())
@@ -24,11 +25,7 @@ fn run(command: &mut Command) -> Result<(), String> {
     }
 }
 
-pub fn build(root: &Path, out: &Path) -> Result<(), String> {
-    io(fs::create_dir_all(out))?;
-    // esbuild runs from the checkout; output paths retain the caller's meaning.
-    let out = io(fs::canonicalize(out))?;
-    let target = root.join("generated/site-build");
+fn encoder_wasm(root: &Path) -> Result<Vec<u8>, String> {
     // Standard SIMD128 is within the Chrome 109 target. Keep an explicit scalar
     // build for paired measurements and environments choosing smaller modules.
     let simd = match env::var("GLYPHPACK_ENCODER_SIMD").as_deref() {
@@ -41,6 +38,11 @@ pub fn build(root: &Path, out: &Path) -> Result<(), String> {
     } else {
         "+mutable-globals"
     };
+    let target = root.join(if simd {
+        "generated/site-build"
+    } else {
+        "generated/site-build-scalar"
+    });
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     run(Command::new(cargo)
         .args([
@@ -54,8 +56,13 @@ pub fn build(root: &Path, out: &Path) -> Result<(), String> {
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| root.join("node_modules/.bin/wasm-opt"));
     let raw = target.join("wasm32-unknown-unknown/wasm-release/glyphpack_encoder_wasm.wasm");
-    let lowered = target.join("encoder.wasm");
-    let validated = target.join("encoder-validated.wasm");
+    // A Pages build and a package build can lower the same Rust artifact concurrently.
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let lowered = target.join(format!(
+        ".encoder-{}-{}.wasm",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     // The shared encoder uses std. Lower instructions in Rust's prebuilt std,
     // then validate baseline Wasm independently, just like the decoder build.
     run(Command::new(&optimizer)
@@ -75,22 +82,32 @@ pub fn build(root: &Path, out: &Path) -> Result<(), String> {
         ])
         .arg(&lowered))?;
     let mut validate = Command::new(&optimizer);
+    // Validate the exact bytes we ship. Rewriting an already optimized module
+    // through Binaryen's reader and writer can expand its stack instructions.
     validate
         .arg(&lowered)
-        .args(["--mvp-features", "--enable-mutable-globals", "-o"])
-        .arg(&validated);
+        .args(["--mvp-features", "--enable-mutable-globals", "--quiet"]);
     if simd {
         validate.arg("--enable-simd");
     }
     run(&mut validate)?;
-    let wasm = io(fs::read(validated))?;
-    let compressed = gzip(&wasm)?;
-    let source = format!(
-        "{}\nexport const api=await loadWasm({:?});\n",
-        include_str!("../decoder/loader.js"),
-        base64(&compressed)
-    );
-    let mut child = io(Command::new(esbuild_path(None))
+    let bytes = io(fs::read(&lowered))?;
+    io(fs::rename(lowered, target.join("encoder.wasm")))?;
+    Ok(bytes)
+}
+
+fn write_encoder_module(
+    root: &Path,
+    file: &Path,
+    source: &str,
+    bundle: bool,
+) -> Result<(), String> {
+    let mut command = Command::new(esbuild_path(None));
+    command.current_dir(root);
+    if bundle {
+        command.arg("--bundle");
+    }
+    let mut child = io(command
         .args([
             "--loader=js",
             "--format=esm",
@@ -107,7 +124,44 @@ pub fn build(root: &Path, out: &Path) -> Result<(), String> {
     if !result.status.success() {
         return Err(String::from_utf8_lossy(&result.stderr).into());
     }
-    io(fs::write(out.join("encoder.mjs"), result.stdout))?;
+    io(fs::write(file, result.stdout))
+}
+
+fn write_public_encoder(root: &Path, out: &Path, payload: &str) -> Result<(), String> {
+    let source = format!(
+        r#"
+        import {{ loadWasm }} from "./src/decoder/loader.js";
+        import {{ encodeBytes }} from "./src/encoder/browser.mjs";
+        const api = await loadWasm({payload:?});
+        export function encode(bytes, options) {{ return encodeBytes(api, bytes, options); }}
+    "#
+    );
+    io(fs::create_dir_all(out))?;
+    write_encoder_module(root, &out.join("encoder.mjs"), &source, true)?;
+    io(fs::copy(
+        root.join("src/encoder/browser.d.mts"),
+        out.join("encoder.d.mts"),
+    ))?;
+    Ok(())
+}
+
+pub(super) fn build_public_encoder(root: &Path, out: &Path) -> Result<(), String> {
+    write_public_encoder(root, out, &base64(&gzip(&encoder_wasm(root)?)?))
+}
+
+pub fn build(root: &Path, out: &Path) -> Result<(), String> {
+    io(fs::create_dir_all(out))?;
+    // esbuild runs from the checkout; output paths retain the caller's meaning.
+    let out = io(fs::canonicalize(out))?;
+    let wasm = encoder_wasm(root)?;
+    let compressed = gzip(&wasm)?;
+    let payload = base64(&compressed);
+    let source = format!(
+        "{}\nexport const api=await loadWasm({payload:?});\n",
+        include_str!("../decoder/loader.js"),
+    );
+    write_encoder_module(root, &out.join("encoder.mjs"), &source, false)?;
+    write_public_encoder(root, &out.join("lib"), &payload)?;
     let mut html = io(fs::read_to_string(root.join("site/index.html")))?;
     for (profile, marker) in [
         ("default", "__DEFAULT_BYTES__"),

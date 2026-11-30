@@ -1,12 +1,16 @@
 {
   "name": "glyphpack",
-  "version": "1.0.1",
-  "description": "Dense UTF-8/UTF-16 HTML payloads with JavaScript and Rust/Wasm decoders",
+  "version": "1.1.0",
+  "description": "Dense binary payloads for HTML with a Rust/Wasm encoder and configurable JavaScript/Wasm decoders",
   "license": "0BSD",
   "type": "commonjs",
   "exports": {
     ".": "./dist/default.min.mjs",
     "./full": "./dist/full.min.mjs",
+    "./encoder": {
+      "types": "./dist/encoder.d.mts",
+      "default": "./dist/encoder.mjs"
+    },
     "./recommended": "./dist/recommended.min.mjs",
     "./recommended-full": "./dist/recommended-full.min.mjs",
     "./ans": "./dist/ans.min.mjs",

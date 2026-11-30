@@ -32,7 +32,8 @@ const fs = require("node:fs/promises"),
         /^(dist\/|docs\/|examples\/usage(?:-full|-none)?\.mjs$|LICENSE$|README.md$|CHANGELOG.md$|package.json$)/.test(file.path),
         "Unexpected published file: " + file.path,
       );
-    assert(packed.files.some((f) => f.path === "dist/full.min.d.mts"));
+    for (const file of ["dist/full.min.d.mts", "dist/encoder.mjs", "dist/encoder.d.mts"])
+      assert(packed.files.some((f) => f.path === file), "Missing from tarball: " + file);
     assert(packed.files.some((f) => f.path === "docs/licenses/rust-library.html.gz"));
     await fs.writeFile(
       path.join(temp, "package.json"),
@@ -87,7 +88,21 @@ const raw=await import('glyphpack/utf8-raw');raw.warmup();raw.warmup();
 assert.deepEqual(raw.decode('~u2AAA'),new Uint8Array(0));
 assert.deepEqual(raw.decode('~u2AABA@'),new Uint8Array([131]));
 assert.throws(()=>raw.decode('~u2AAggggB'),/Invalid payload length/);cases+=3;
-console.log(JSON.stringify({pass:true,node:process.version,cases,exports:13}));`;
+const {encode}=await import('glyphpack/encoder');
+const source=new Uint8Array([99,0,255,60,128,13,42]).subarray(1,6);
+const saved=encode(source);
+assert.equal(saved,encode(source,{packing:'pair',integrity:'secure',effort:'full'}));
+for(const packing of ['pair','ans','windows','utf8','utf8-compact'])
+ for(const integrity of ['none','fast','secure'])for(const effort of ['fast','full']){
+  assert.deepEqual(binary(encode(source,{packing,integrity,effort}),{verifyData:integrity}),source);cases++;
+ }
+const empty=new Uint8Array();assert.deepEqual(binary(encode(empty)),empty);
+encode(new Uint8Array(262144));assert.deepEqual(binary(saved),source);
+assert.throws(()=>encode(new Uint16Array(1)),/Uint8Array/);
+assert.throws(()=>encode(source,{effort:'fullest'}),/effort/);
+assert.throws(()=>encode(source,{packing:'other'}),/packing/);
+assert.throws(()=>encode(source,{integrity:'toString'}),/integrity/);
+console.log(JSON.stringify({pass:true,node:process.version,cases,exports:14}));`;
     await fs.writeFile(path.join(temp, "consumer.mjs"), script);
     process.stdout.write(
       execFileSync(process.execPath, ["consumer.mjs"], {

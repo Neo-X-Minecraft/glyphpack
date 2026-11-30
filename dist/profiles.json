@@ -1,13 +1,13 @@
 {
   "ans.min.mjs": {
     "backend": "wasm",
-    "base64Bytes": 7340,
-    "blake3": "7e89d8c52f96eff7b4ab672475988c6f5e52c003088fad75a2f7dc3b7d291120",
+    "base64Bytes": 7300,
+    "blake3": "cbe404223f71558241a8df30bda764c93ddc6ddd98db576a6271ee5cedbb3513",
     "browserTarget": "chrome109",
-    "bytes": 9502,
+    "bytes": 9369,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 5505,
+    "gzipBytes": 5475,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -21,17 +21,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 13686
+    "wasmBytes": 13735
   },
   "ans.mjs": {
     "backend": "wasm",
-    "base64Bytes": 7340,
-    "blake3": "74cd3845846e5c4e6c2af8752fbc4c9549d4296cf2b34b8d912479df088f916a",
+    "base64Bytes": 7300,
+    "blake3": "65a31b0ac34b30cf4aee930a4578fac0ab259f0e15cb8f87a727c99a9d6b7e81",
     "browserTarget": "chrome109",
-    "bytes": 10704,
+    "bytes": 10522,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 5505,
+    "gzipBytes": 5475,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -45,17 +45,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 13686
+    "wasmBytes": 13735
   },
   "core.min.mjs": {
     "backend": "wasm",
-    "base64Bytes": 1848,
-    "blake3": "8b2fc3462be2fcebaddceab951b2ab6f9e63181ddcb90d2e292ac7437f0369ae",
+    "base64Bytes": 2112,
+    "blake3": "70d916c4c565d6fc6028cf72bf478e726f148b1125c9d78879732ce63a299e29",
     "browserTarget": "chrome109",
-    "bytes": 3858,
+    "bytes": 4028,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 1384,
+    "gzipBytes": 1582,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -69,17 +69,17 @@
     "verifyFormat": [
       false
     ],
-    "wasmBytes": 2773
+    "wasmBytes": 2996
   },
   "core.mjs": {
     "backend": "wasm",
-    "base64Bytes": 1848,
-    "blake3": "a09400a4401631886f5e134f1ab2e38a6746eb91521ec19f19905f4837472513",
+    "base64Bytes": 2112,
+    "blake3": "e17acacc8626e3250af37f77a54af36ca33855aac2c94e8d0c8e2aeb08acab85",
     "browserTarget": "chrome109",
-    "bytes": 5035,
+    "bytes": 5163,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 1384,
+    "gzipBytes": 1582,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -93,17 +93,17 @@
     "verifyFormat": [
       false
     ],
-    "wasmBytes": 2773
+    "wasmBytes": 2996
   },
   "default.min.mjs": {
     "backend": "wasm",
-    "base64Bytes": 7016,
-    "blake3": "f6703db48f5293e30af10e265ecb22ed9ad20354ddc73e9690f34740440e7f01",
+    "base64Bytes": 7144,
+    "blake3": "f1e64dd1780397604152d053f77d9b0337b9fa0b1571a5c61e5f49311c164baa",
     "browserTarget": "chrome109",
-    "bytes": 9203,
+    "bytes": 9237,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 5262,
+    "gzipBytes": 5356,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -117,17 +117,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 12833
+    "wasmBytes": 13036
   },
   "default.mjs": {
     "backend": "wasm",
-    "base64Bytes": 7016,
-    "blake3": "870acb93b680b2e1b270b393577c64320acc707a19bfce87c0af84611bdf4e17",
+    "base64Bytes": 7144,
+    "blake3": "757ce15984d781c48e3eabc9d78ebb11ad3ac0bcc08831ff2edbbb5542585a20",
     "browserTarget": "chrome109",
-    "bytes": 10435,
+    "bytes": 10427,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 5262,
+    "gzipBytes": 5356,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -141,17 +141,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 12833
+    "wasmBytes": 13036
   },
   "fast-none.min.mjs": {
     "backend": "wasm",
-    "base64Bytes": 3392,
-    "blake3": "baaa551da79d82cd4ef7ccfddca3e763941998e6be39e39070e29f4873a76daa",
+    "base64Bytes": 3520,
+    "blake3": "353ae69784c78c364d0fad92be3c48c64fa2b5e5988460918542f40636325d46",
     "browserTarget": "chrome109",
-    "bytes": 5850,
+    "bytes": 5884,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 2544,
+    "gzipBytes": 2640,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -167,17 +167,17 @@
       false,
       true
     ],
-    "wasmBytes": 5476
+    "wasmBytes": 5592
   },
   "fast-none.mjs": {
     "backend": "wasm",
-    "base64Bytes": 3392,
-    "blake3": "2a42da1b86d693284b88373ee8e6fdc9326f98efefce23daba7fde0c92316005",
+    "base64Bytes": 3520,
+    "blake3": "e3ed2d324acaabe7bba216e8fbdf0a90046cd9c1f5ac9fd1909ec65be2b25590",
     "browserTarget": "chrome109",
-    "bytes": 7281,
+    "bytes": 7273,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 2544,
+    "gzipBytes": 2640,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -193,17 +193,17 @@
       false,
       true
     ],
-    "wasmBytes": 5476
+    "wasmBytes": 5592
   },
   "full.min.mjs": {
     "backend": "js+wasm",
-    "base64Bytes": 14140,
-    "blake3": "9fcda3a67a760d7776bfbc9c0799f9803a1ff0d8856f748893e9bdf533f7dc4b",
+    "base64Bytes": 13932,
+    "blake3": "d599b8182760d21a2a8e1a65b338d3fb3edda2940b7828e6b214f5e066eec4ef",
     "browserTarget": "chrome109",
-    "bytes": 21390,
+    "bytes": 21058,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 10603,
+    "gzipBytes": 10449,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false,
@@ -225,17 +225,17 @@
       false,
       true
     ],
-    "wasmBytes": 31045
+    "wasmBytes": 30952
   },
   "full.mjs": {
     "backend": "js+wasm",
-    "base64Bytes": 14140,
-    "blake3": "69d344302809010e884f838e290f64d36a55757000ef1441852a77b117bdfff9",
+    "base64Bytes": 13932,
+    "blake3": "94aa0fe88dcc72f6b2d65aa3659dbcdd36b3113ccb2ff4b75b589bf7f47bf93c",
     "browserTarget": "chrome109",
-    "bytes": 26980,
+    "bytes": 26630,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 10603,
+    "gzipBytes": 10449,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false,
@@ -257,17 +257,17 @@
       false,
       true
     ],
-    "wasmBytes": 31045
+    "wasmBytes": 30952
   },
   "high-memory.min.mjs": {
     "backend": "wasm",
-    "base64Bytes": 7368,
-    "blake3": "e05c6a0a056788cfa7af2e8ea8c59e9fdab6cde01ff297aab064b4c8f3e26cf3",
+    "base64Bytes": 7536,
+    "blake3": "ec6fbcb4591adf2f4249b58a44002a5364ed4b5848b7c0f719c58dd02e722232",
     "browserTarget": "chrome109",
-    "bytes": 9555,
+    "bytes": 9629,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 5524,
+    "gzipBytes": 5652,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       true
@@ -281,17 +281,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 13793
+    "wasmBytes": 14048
   },
   "high-memory.mjs": {
     "backend": "wasm",
-    "base64Bytes": 7368,
-    "blake3": "cef45de01573f3ba91a77566e297f3ecfe7bb69eae74de9262cdf46290e8158a",
+    "base64Bytes": 7536,
+    "blake3": "2afdd45c883d8e65b7bcd0d2ba4d5755a46720ced2ec5eaa9c1b2b3373551e42",
     "browserTarget": "chrome109",
-    "bytes": 10787,
+    "bytes": 10819,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 5524,
+    "gzipBytes": 5652,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       true
@@ -305,17 +305,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 13793
+    "wasmBytes": 14048
   },
   "none.min.mjs": {
     "backend": "wasm",
-    "base64Bytes": 1848,
-    "blake3": "8b2fc3462be2fcebaddceab951b2ab6f9e63181ddcb90d2e292ac7437f0369ae",
+    "base64Bytes": 2112,
+    "blake3": "70d916c4c565d6fc6028cf72bf478e726f148b1125c9d78879732ce63a299e29",
     "browserTarget": "chrome109",
-    "bytes": 3858,
+    "bytes": 4028,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 1384,
+    "gzipBytes": 1582,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -329,17 +329,17 @@
     "verifyFormat": [
       false
     ],
-    "wasmBytes": 2773
+    "wasmBytes": 2996
   },
   "none.mjs": {
     "backend": "wasm",
-    "base64Bytes": 1848,
-    "blake3": "a09400a4401631886f5e134f1ab2e38a6746eb91521ec19f19905f4837472513",
+    "base64Bytes": 2112,
+    "blake3": "e17acacc8626e3250af37f77a54af36ca33855aac2c94e8d0c8e2aeb08acab85",
     "browserTarget": "chrome109",
-    "bytes": 5035,
+    "bytes": 5163,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 1384,
+    "gzipBytes": 1582,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -353,17 +353,17 @@
     "verifyFormat": [
       false
     ],
-    "wasmBytes": 2773
+    "wasmBytes": 2996
   },
   "recommended-full.min.mjs": {
     "backend": "wasm",
-    "base64Bytes": 8080,
-    "blake3": "acaf3250d63258f754aa94a17c92a6a258d5f9a154fde36e0a3b509bd8694db6",
+    "base64Bytes": 8200,
+    "blake3": "68f1c9f08f9026d5ff7644ba498389c947537dd66d265695316d3c253af91fd1",
     "browserTarget": "chrome109",
-    "bytes": 10298,
+    "bytes": 10337,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 6060,
+    "gzipBytes": 6148,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -378,17 +378,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 15275
+    "wasmBytes": 15512
   },
   "recommended-full.mjs": {
     "backend": "wasm",
-    "base64Bytes": 8080,
-    "blake3": "7e5681b39d881e71f4fa2d3df9de14b828f9f5d7bd715b2814eae5b6ad0abef8",
+    "base64Bytes": 8200,
+    "blake3": "0654f1917db50895543f32e41d9afe55d307ca25d8057d93a5eb38240b37fa66",
     "browserTarget": "chrome109",
-    "bytes": 11561,
+    "bytes": 11579,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 6060,
+    "gzipBytes": 6148,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -403,17 +403,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 15275
+    "wasmBytes": 15512
   },
   "recommended.min.mjs": {
     "backend": "wasm",
-    "base64Bytes": 7016,
-    "blake3": "f6703db48f5293e30af10e265ecb22ed9ad20354ddc73e9690f34740440e7f01",
+    "base64Bytes": 7144,
+    "blake3": "f1e64dd1780397604152d053f77d9b0337b9fa0b1571a5c61e5f49311c164baa",
     "browserTarget": "chrome109",
-    "bytes": 9203,
+    "bytes": 9237,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 5262,
+    "gzipBytes": 5356,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -427,17 +427,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 12833
+    "wasmBytes": 13036
   },
   "recommended.mjs": {
     "backend": "wasm",
-    "base64Bytes": 7016,
-    "blake3": "870acb93b680b2e1b270b393577c64320acc707a19bfce87c0af84611bdf4e17",
+    "base64Bytes": 7144,
+    "blake3": "757ce15984d781c48e3eabc9d78ebb11ad3ac0bcc08831ff2edbbb5542585a20",
     "browserTarget": "chrome109",
-    "bytes": 10435,
+    "bytes": 10427,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 5262,
+    "gzipBytes": 5356,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -451,17 +451,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 12833
+    "wasmBytes": 13036
   },
   "utf8-compact.min.mjs": {
     "backend": "js+wasm",
-    "base64Bytes": 6488,
-    "blake3": "579d618cd239ecb07eea1cf7debebe7ff08ec355145f5723b76e4317071bb089",
+    "base64Bytes": 6552,
+    "blake3": "72fd048541ccbcee0b5a972364a2d60d03367d43fc64bcbacecadef77d9aca2b",
     "browserTarget": "chrome109",
-    "bytes": 12448,
+    "bytes": 12479,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 4865,
+    "gzipBytes": 4913,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -475,17 +475,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 11949
+    "wasmBytes": 11990
   },
   "utf8-compact.mjs": {
     "backend": "js+wasm",
-    "base64Bytes": 6488,
-    "blake3": "976250b73be7d5f2df9f139e71a304e5c66902b9b0191f6c0b07b71d17e5252e",
+    "base64Bytes": 6552,
+    "blake3": "13894aa70727ec67aaa6108d1b6486bdb524039730574c9c2bd13415518ee837",
     "browserTarget": "chrome109",
-    "bytes": 16779,
+    "bytes": 16798,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 4865,
+    "gzipBytes": 4913,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -499,7 +499,7 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 11949
+    "wasmBytes": 11990
   },
   "utf8-raw.min.mjs": {
     "backend": "js",
@@ -525,13 +525,13 @@
   },
   "utf8.min.mjs": {
     "backend": "js+wasm",
-    "base64Bytes": 5516,
-    "blake3": "a11a20e04a3110f719334a819807d381b6595301af512d74dde88092658c6a46",
+    "base64Bytes": 5496,
+    "blake3": "f78d6014ffe70dee5b2afd6e096e4bd3bb5f8763c6cc9f0577d711a418120cb2",
     "browserTarget": "chrome109",
-    "bytes": 9911,
+    "bytes": 9841,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 4137,
+    "gzipBytes": 4122,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -545,17 +545,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 10391
+    "wasmBytes": 10436
   },
   "utf8.mjs": {
     "backend": "js+wasm",
-    "base64Bytes": 5516,
-    "blake3": "f7d5c8996ee48b565b606471dd8a96e4c23b3c8a30d872df5a4408840ad47d02",
+    "base64Bytes": 5496,
+    "blake3": "d0c6e64291bc4259b81e0d840342b6d66f662d4da1dbeef1bfc7155415af518d",
     "browserTarget": "chrome109",
-    "bytes": 13190,
+    "bytes": 13070,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 4137,
+    "gzipBytes": 4122,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -569,17 +569,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 10391
+    "wasmBytes": 10436
   },
   "windows.min.mjs": {
     "backend": "wasm",
-    "base64Bytes": 7160,
-    "blake3": "ad8d6241bb873bea4dcc255c55fb110081817b710cf07de805c4dff44820f45b",
+    "base64Bytes": 7132,
+    "blake3": "5dc43961fc984c62953a5dd028a7172043d2b5597d08dee318c31d05bde6d254",
     "browserTarget": "chrome109",
-    "bytes": 9330,
+    "bytes": 9209,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 5368,
+    "gzipBytes": 5347,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -593,17 +593,17 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 13469
+    "wasmBytes": 13518
   },
   "windows.mjs": {
     "backend": "wasm",
-    "base64Bytes": 7160,
-    "blake3": "30d830ea8ca416556b4c206d5402b477709080a80ef214b32f73a9edfda6c67f",
+    "base64Bytes": 7132,
+    "blake3": "f8da18a60072341a4347cd63a79248c361f5e4edd3a52632ff31c8ea58125eb8",
     "browserTarget": "chrome109",
-    "bytes": 10532,
+    "bytes": 10362,
     "compactHash": false,
     "formatVersion": 1,
-    "gzipBytes": 5368,
+    "gzipBytes": 5347,
     "gzipEncoder": "zopfli-100",
     "memoryHeavy": [
       false
@@ -617,6 +617,6 @@
     "verifyFormat": [
       true
     ],
-    "wasmBytes": 13469
+    "wasmBytes": 13518
   }
 }
